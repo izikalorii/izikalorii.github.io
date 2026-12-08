@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IziKalorii</title>
+<meta name="description" content="Простий лічильник калорій і БЖУ: задаєш свою норму, додаєш свої продукти й записуєш грами. Нічого зайвого.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IziKalorii">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm and quick: a wallet for food
+   IDEA a pocket ledger: one balance (calories) and transactions (food cards)
+   PICTURE the big calorie meter on a dark card, opening into three macro bars
+   COLOUR white ground, near-black ink and card, coral calories, blue / amber / green for P / F / C
+   TYPE Onest 800 for figures + Onest text
+   LAYOUT one phone column up to 480px, centred; date bar, meter, list, floating plus */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#4c6fff;--f:#ffb21e;--c:#1fb184;--bad:#ff3b30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid color-mix(in srgb,var(--kc) 60%,transparent);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 130px max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.nav{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);flex:none}
+.nav:disabled{opacity:.3;cursor:default}
+.day{flex:1;text-align:center;border-radius:14px;padding:2px 0}
+.day:active{background:var(--card)}
+.day b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.day span{font-size:13px;color:var(--mute)}
+.note{background:color-mix(in srgb,var(--f) 22%,var(--bg));border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.hero{display:block;width:100%;text-align:left;background:var(--hero);color:#fff;border-radius:28px;padding:22px 22px 20px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+.hero.held{animation:held .32s ease}
+@keyframes held{40%{transform:scale(.97)}100%{transform:none}}
+.hero .lbl{font-size:14px;color:#ffffffa8;display:flex;justify-content:space-between}
+.big{font-size:clamp(44px,13vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:6px 0 2px;white-space:nowrap}
+.big small{font-size:18px;font-weight:600;color:#ffffff90;letter-spacing:0}
+.bar{height:12px;border-radius:99px;background:#ffffff22;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--kc);transition:width .4s}
+.left{display:flex;justify-content:space-between;font-size:14px;margin-top:10px;color:#ffffffc8}
+.left b{color:#fff;white-space:nowrap}
+.over .bar i{background:var(--bad)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.more>div{overflow:hidden}
+.open>.more{grid-template-rows:1fr}
+.macros{display:grid;gap:14px;padding-top:20px;margin-top:18px;border-top:1px solid #ffffff1f}
+.mrow .t{display:flex;justify-content:space-between;font-size:15px}
+.mrow .t span{color:#ffffffb0;white-space:nowrap}
+.mrow .bar{height:8px;margin-top:6px}
+.chev{display:block;width:22px;height:4px;border-radius:9px;background:#ffffff40;margin:14px auto 0}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 4px 10px}
+.sec h2{font-size:20px;margin:0;letter-spacing:-.02em}
+.sec span{font-size:13px;color:var(--mute)}
+.list{display:grid;gap:8px}
+.sw{position:relative}
+.sw.isset{margin-bottom:10px}
+.act{position:absolute;right:0;top:0;bottom:0;width:66px;border-radius:18px;background:var(--kc);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.sw.sel .act,.sw.peek .act{opacity:1}
+.item{position:relative;z-index:1;display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;transition:transform .25s ease}
+.sw.drag .item{transition:none}
+.sw.sel .item{transform:translateX(-76px)}
+.sw.pressing .item{transform:scale(.97)}
+.sw.sel.pressing .item{transform:translateX(-76px) scale(.97)}
+.item.set{box-shadow:0 6px 0 -3px color-mix(in srgb,var(--ink) 12%,var(--card)),0 12px 0 -6px color-mix(in srgb,var(--ink) 6%,var(--card))}
+.item .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmw small{display:block;font-size:13px;color:var(--mute)}
+.item .g{font-weight:700;white-space:nowrap;color:var(--mute)}
+.parts{padding-top:10px}
+.pr{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pr b{font-weight:600;white-space:nowrap;color:var(--mute)}
+.nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:12px}
+.nut div{background:var(--bg);border-radius:12px;padding:8px 6px;text-align:center}
+.nut b{display:block;font-size:17px;white-space:nowrap}
+.nut span{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.empty{text-align:center;color:var(--mute);padding:30px 20px;border:2px dashed var(--line);border-radius:20px}
+.hint{text-align:center;font-size:13px;color:var(--mute);margin-top:14px}
+.fab{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:66px;height:66px;border-radius:50%;background:var(--kc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px -6px color-mix(in srgb,var(--kc) 70%,transparent);z-index:5;transition:transform .15s}
+.fab:active{transform:translateX(-50%) scale(.92)}
+#toast{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center}
+#veil{position:fixed;inset:0;background:#00000059;transition:opacity .25s}
+#hm{height:0;overflow:hidden}
+#hm>div{display:flow-root}
+.top,#heroW{touch-action:pan-y}
+.hero{touch-action:manipulation}
+.sheet.drag{transition:none}
+.grip{cursor:grab}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;background:var(--bg);border-radius:26px 26px 0 0;padding:10px 18px max(20px,env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;max-height:92%;display:flex;flex-direction:column;box-shadow:0 -10px 40px -20px #0006}
+.sheet.in{transform:none}
+.grip{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px;flex:none}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex:none}
+.sh h3{margin:0;font-size:22px;letter-spacing:-.02em;line-height:1.2;overflow-wrap:anywhere}
+.x{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none;font-size:20px}
+.scr{overflow-y:auto;margin:0 -4px;padding:0 4px}
+#pick{height:min(88%,720px)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:14px;padding:4px;margin-bottom:12px;flex:none}
+.seg button{height:40px;border-radius:11px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px}
+.pager::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:2px 18px 10px;display:flex;flex-direction:column;gap:6px}
+.pitem{display:block;width:100%;text-align:left;padding:15px 16px;border-radius:16px;background:var(--card);font-weight:600;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s;overflow-wrap:anywhere;flex:none}
+.pitem.pressing{transform:scale(.97)}
+.pitem small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;width:100%}
+input:focus{border-color:var(--kc);outline:none}
+#q{flex:none;margin-bottom:4px}
+.btn{display:block;width:100%;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;flex:none}
+.btn.acc{background:var(--kc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.del{background:transparent;color:var(--bad);height:46px}
+.btn.small{height:44px;font-size:15px;font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.btns{display:grid;gap:8px;margin-top:16px;flex:none}
+.gin{display:flex;align-items:baseline;gap:8px;background:var(--card);border-radius:20px;padding:6px 18px}
+.gin input{background:none;border:0;font-size:44px;font-weight:800;padding:6px 0;letter-spacing:-.02em}
+.gin span{font-size:22px;font-weight:700;color:var(--mute)}
+.prev{font-size:15px;color:var(--mute);margin-top:12px;min-height:24px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
+.f{margin-bottom:12px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:6px}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.calc div{background:var(--card);border-radius:14px;padding:10px;text-align:center}
+.calc b{display:block;font-size:20px}
+.calc span{font-size:13px;color:var(--mute)}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 104px 48px;align-items:center;gap:10px;margin-top:10px}
+.mr .ml{font-weight:600;display:flex;align-items:center;gap:8px}
+.mr .gi{display:flex;align-items:center;gap:6px}
+.mr .gi input{text-align:right;font-weight:700;padding:10px 12px}
+.mr .gi span,.mr .pc{color:var(--mute);font-size:15px;white-space:nowrap}
+.mr .pc{text-align:right}
+.tip{font-size:13px;color:var(--mute);margin:12px 2px 0}
+.erows{display:grid;gap:8px;overflow:hidden}
+.erow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:8px 8px 8px 14px;touch-action:pan-y;transition:transform .22s ease,opacity .22s ease;user-select:none;-webkit-user-select:none}
+.erow .en{flex:1}
+.erow .en b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.erow .en span{font-size:13px;color:var(--mute)}
+.erow .gi{display:flex;align-items:center;gap:6px;flex:none}
+.erow .gi input{width:84px;text-align:right;font-weight:700;background:var(--bg);padding:10px 12px}
+.erow .gi span{color:var(--mute)}
+#cal{--cg:#2fb553;--cy:#ffc400;--cr:#ff3b30}
+.cal-h{display:flex;align-items:center;gap:2px;margin:2px 0 16px}
+.cal-h b{flex:1;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.cal-h .nav{background:none;color:var(--kc);width:40px}
+.wk,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.wk span{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
+.cw{overflow:hidden;touch-action:pan-y;margin:0 -4px;padding:0 4px}
+.cg{transition:transform .25s ease,opacity .25s ease}
+.cg>*{height:54px;border-bottom:1px solid var(--line);display:flex;justify-content:center;align-items:flex-start;padding-top:7px}
+.cd{width:100%;cursor:pointer}
+.cd b{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:500;overflow:hidden;margin:0 auto;transition:background .2s}
+.cd b span{position:relative;z-index:1}
+.cd:not(:disabled):active b{background:var(--card)}
+.cd.g b{background:var(--cg);color:#fff;font-weight:700}
+.cd.y b{background:var(--cy);color:#1c1c1e;font-weight:700}
+.cd.r b{background:var(--cr);color:#fff;font-weight:700}
+.cd.today b{font-weight:800}
+.cd.today b::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink);z-index:2}
+.cd.today.g b::after,.cd.today.y b::after,.cd.today.r b::after{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 35%,transparent)}
+.cd .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--ink) 16%,var(--bg));transition:height .4s}
+.cd.sel b{outline:2px solid var(--ink);outline-offset:2px}
+.cd.fut{cursor:default;color:var(--mute);opacity:.5}
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--mute);margin-top:16px}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#auth{position:fixed;inset:0;background:var(--bg);z-index:55;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#auth.boot .box{visibility:hidden}
+#auth .box{width:100%;max-width:400px;margin:auto}
+#auth h1{font-size:clamp(32px,9vw,44px);line-height:1.05;letter-spacing:-.03em;margin:0 0 10px}
+#auth .sub{color:var(--mute);margin:0 0 22px}
+.logo{width:64px;height:64px;border-radius:18px;margin-bottom:20px;display:block}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;border:1.5px solid var(--line);background:var(--bg)!important;color:var(--ink)!important}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px;margin:18px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.alinks{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:14px}
+.alinks button{color:var(--kc);font-weight:600;font-size:16px;min-height:44px;padding:0 16px}
+.alinks #aForgot{color:var(--mute);font-weight:500;font-size:15px}
+#aMsg{background:var(--card);border-radius:16px;padding:16px;line-height:1.5}
+.acct{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px}
+.acct .tip{margin:0 2px 4px}
+#ob{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+#ob .box{width:100%;max-width:400px}
+#ob h1{font-size:clamp(32px,9vw,44px);line-height:1.05;letter-spacing:-.03em;margin:0 0 10px;text-wrap:balance}
+#ob p{color:var(--mute);margin:0 0 22px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="nav" id="prevDay" aria-label="Попередній день"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="day" id="dayBtn" aria-label="Відкрити календар"><b id="dayT">Сьогодні</b><span id="dayS"></span></button>
+    <button class="nav" id="nextDay" aria-label="Наступний день"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="note" id="note" hidden></div>
+  <div id="heroW">
+  <button class="hero" id="hero" data-id="hero" aria-expanded="false">
+    <div class="lbl"><span>Калорії за день</span><span id="pct"></span></div>
+    <div class="big"><span id="eaten">0</span> <small>/ <span id="goal">—</span> ккал</small></div>
+    <div class="bar"><i id="kbar" style="width:0"></i></div>
+    <div class="left"><span id="leftL">Залишилось</span><b id="leftV">—</b></div>
+    <div id="hm"><div><div class="macros" id="macros"></div></div></div>
+    <span class="chev"></span>
+  </button>
+  </div>
+  <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
+  <div class="list" id="list"><div class="empty">Завантаження…</div></div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму.</div>
+</div>
+
+<button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="toast" hidden></div>
+<div id="veil" hidden></div>
+
+<div class="sheet" id="pick" hidden role="dialog" aria-label="Вибір продукту">
+  <div class="grip"></div>
+  <div class="sh"><h3>Що з'їдено?</h3><button class="x" data-close="pick" aria-label="Закрити">×</button></div>
+  <div class="seg"><button data-tab="0" class="on">Продукти</button><button data-tab="1">Набори</button></div>
+  <div class="pager" id="pager">
+    <div class="pg"><input id="q" type="search" placeholder="Пошук продукту" autocomplete="off"><div id="plist" style="display:contents"></div></div>
+    <div class="pg"><div id="slist" style="display:contents"></div></div>
+  </div>
+  <button class="btn ghost" id="newProd" style="margin-top:10px">+ Додати продукт</button>
+</div>
+
+<div class="sheet" id="grams" hidden role="dialog" aria-label="Вага">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="gT"></h3><button class="x" data-close="grams" aria-label="Закрити">×</button></div>
+  <div class="gin"><input id="gIn" inputmode="decimal" autocomplete="off" placeholder="0"><span>г</span></div>
+  <div class="prev" id="gPrev"></div>
+  <div class="btns"><button class="btn acc" id="gOk">OK</button><button class="btn del" id="gDel" hidden>Видалити запис</button></div>
+</div>
+
+<div class="sheet" id="prod" hidden role="dialog" aria-label="Продукт">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="pT">Новий продукт</h3><button class="x" data-close="prod" aria-label="Закрити">×</button></div>
+  <div class="scr">
+    <div class="f"><label for="pName">Назва</label><input id="pName" autocomplete="off" placeholder="Наприклад, гречка варена"></div>
+    <div class="tip" style="margin:4px 2px 10px">На 100 грамів:</div>
+    <div class="grid4">
+      <div class="f"><label for="pK">Калорії, ккал</label><input id="pK" inputmode="decimal" autocomplete="off"></div>
+      <div class="f"><label for="pP">Білки, г</label><input id="pP" inputmode="decimal" autocomplete="off"></div>
+      <div class="f"><label for="pF">Жири, г</label><input id="pF" inputmode="decimal" autocomplete="off"></div>
+      <div class="f"><label for="pC">Вуглеводи, г</label><input id="pC" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="err" id="pErr"></div>
+    <div class="btns" style="margin-top:6px"><button class="btn acc" id="pSave">Зберегти</button><button class="btn del" id="pDel" hidden>Видалити продукт</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="ed" hidden role="dialog" aria-label="Набір">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="eT">Новий набір</h3><button class="x" data-close="ed" aria-label="Закрити">×</button></div>
+  <div class="scr">
+    <div class="f" id="eNameW"><label for="eName">Назва набору</label><input id="eName" autocomplete="off" placeholder="Наприклад, обід"></div>
+    <div class="erows" id="eRows"></div>
+    <div class="tip" id="eTip"></div>
+    <div class="nut" id="eTot"></div>
+    <div class="err" id="eErr"></div>
+  </div>
+  <div class="btns" style="margin-top:6px"><button class="btn acc" id="eOk">Зберегти</button><button class="btn del" id="eDel" hidden>Видалити</button></div>
+</div>
+
+<div class="sheet" id="set" hidden role="dialog" aria-label="Норма">
+  <div class="grip"></div>
+  <div class="sh"><h3>Денна норма</h3><button class="x" data-close="set" aria-label="Закрити">×</button></div>
+  <div class="scr">
+    <div class="gin"><input id="sIn" inputmode="numeric" autocomplete="off" aria-label="Калорії на день"><span>ккал</span></div>
+    <div class="mr"><span class="ml"><i class="dot" style="background:var(--p)"></i>Білки</span><span class="gi"><input id="m_p" inputmode="numeric" autocomplete="off" aria-label="Білки, грамів"><span>г</span></span><span class="pc" id="pc_p"></span></div>
+    <div class="mr"><span class="ml"><i class="dot" style="background:var(--f)"></i>Жири</span><span class="gi"><input id="m_f" inputmode="numeric" autocomplete="off" aria-label="Жири, грамів"><span>г</span></span><span class="pc" id="pc_f"></span></div>
+    <div class="mr"><span class="ml"><i class="dot" style="background:var(--c)"></i>Вуглеводи</span><span class="gi"><input id="m_c" inputmode="numeric" autocomplete="off" aria-label="Вуглеводи, грамів"><span>г</span></span><span class="pc" id="pc_c"></span></div>
+    <div class="tip">Змінюєш одне — два інші підлаштовуються, щоб усе вміщалося в денну норму калорій.</div>
+    <div class="err" id="sErr"></div>
+    <div class="btns" style="margin-top:4px"><button class="btn ghost small" id="sReset">Рекомендований розподіл (25 / 30 / 45%)</button><button class="btn acc" id="sOk">Зберегти</button></div>
+    <div class="acct">
+      <div class="tip" id="acEmail"></div>
+      <button class="btn ghost small" id="acExport">Завантажити мої дані</button>
+      <button class="btn ghost small" id="acOut">Вийти з акаунта</button>
+      <button class="btn del" id="acDel">Видалити акаунт</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="cal" hidden role="dialog" aria-label="Календар">
+  <div class="grip"></div>
+  <div class="cal-h">
+    <b id="cMon"></b>
+    <button class="nav" id="cPrev" aria-label="Попередній місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="nav" id="cNext" aria-label="Наступний місяць"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="wk"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+  <div class="cw" id="cWrap"><div class="cg" id="cGrid"></div></div>
+  <div class="btns"><button class="btn ghost small" id="cToday">Сьогодні</button></div>
+</div>
+
+<div id="auth" hidden>
+  <div class="box">
+    <img class="logo" src="icon-192.png" alt="">
+    <h1 id="aT">IziKalorii</h1>
+    <p class="sub" id="aSub"></p>
+    <div id="aGoogleW">
+      <button class="btn gbtn" id="aGoogle" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Увійти через Google</button>
+      <div class="or">або</div>
+    </div>
+    <form id="aForm" novalidate>
+      <div class="f" id="aEmailW"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email" inputmode="email"></div>
+      <div class="f" id="aPassW"><label for="aPass">Пароль</label><input id="aPass" type="password" autocomplete="current-password"></div>
+      <div class="err" id="aErr"></div>
+      <button class="btn acc" id="aOk" type="submit">Увійти</button>
+    </form>
+    <div id="aMsg" hidden></div>
+    <div class="alinks"><button id="aMode" type="button"></button><button id="aForgot" type="button">Забули пароль?</button></div>
+  </div>
+</div>
+
+<div id="ob" hidden>
+  <div class="box">
+    <h1>Скільки калорій на день — твоя норма?</h1>
+    <p>Білки, жири й вуглеводи розрахуються самі. Змінити норму можна будь-коли: утримуй шкалу калорій на головному екрані.</p>
+    <div class="gin"><input id="oIn" inputmode="numeric" autocomplete="off" placeholder="2000" aria-label="Калорії на день"><span>ккал</span></div>
+    <div class="calc" id="oCalc"></div>
+    <div class="err" id="oErr"></div>
+    <div class="btns"><button class="btn acc" id="oOk">Почати</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.').trim());return isFinite(n)?n:NaN};
+const n0=v=>{const n=num(v);return isFinite(n)&&n>=0?n:0};
+const fmt=n=>Math.round(n).toLocaleString('uk-UA');
+const f1=n=>(Math.round(n*10)/10).toLocaleString('uk-UA');
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dateOf=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const cap=s=>s.replace(/^./,c=>c.toUpperCase());
+const vib=()=>{try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}};
+const CAL={p:4,f:9,c:4};
+const DEF={p:.25,f:.30,c:.45}; // рекомендований розподіл калорій: білки 25%, жири 30%, вуглеводи 45%
+const MAC=[['p','Білки','var(--p)'],['f','Жири','var(--f)'],['c','Вуглеводи','var(--c)']];
+const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
+
+const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],dayNorm:null,open:new Set(),sel:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};
+const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
+const validSplit=s=>s&&['p','f','c'].every(k=>num(s[k])>=0)&&Math.abs(num(s.p)+num(s.f)+num(s.c)-1)<.02;
+const SB_URL='https://lybywpilznqfhbnsrjpa.supabase.co';
+const SB_KEY='sb_publishable_OTcMmov77jn0I4zX_6J1og_eRCFwIxv';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let uid=null,loadTimer=null,recovering=false;
+
+function note(t){const el=$('#note');el.textContent=t||'';el.hidden=!t}
+let tt=null;
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
+
+/* ---------- збереження в Supabase: один запис за раз на рядок ---------- */
+const queues={};
+const busy=()=>Object.values(queues).some(q=>q.busy);
+function save(key,fn){
+  const q=queues[key]||(queues[key]={busy:false,next:null});
+  q.next=fn;if(!q.busy)flush(q);
+}
+async function flush(q){
+  q.busy=true;
+  while(q.next){const fn=q.next;q.next=null;let tries=0;
+    for(;;){
+      let error=null;try{({error}=await fn())}catch(e){error=e}
+      if(!error)break;
+      if(++tries<3&&!error.code){await new Promise(r=>setTimeout(r,800*tries));continue} // мережа — повторюємо
+      writeErr(error);break;
+    }}
+  q.busy=false;
+}
+function writeErr(e){console.error(e);note('Не вдалося зберегти зміни. Перевір інтернет і спробуй ще раз.')}
+const now=()=>new Date().toISOString();
+function saveDay(){
+  const k=S.day,row={user_id:uid,day:k,items:clone(S.items),kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
+  save('day:'+k,()=>sb.from('days').upsert(row,{onConflict:'user_id,day'}));
+}
+function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:S.split,updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
+function saveSet(id,d){const row={user_id:uid,id,name:d.name,parts:d.parts,updated_at:now()};save('set:'+id,()=>sb.from('sets').upsert(row,{onConflict:'user_id,id'}))}
+function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
+function delRow(table,id){save(table+':'+id,()=>sb.from(table).delete().eq('id',id))}
+
+/* ---------- розрахунки ---------- */
+const partVal=(x,k)=>n0(x.g)/100*n0(x[k]);
+const val=(it,k)=>it.type==='set'?(it.parts||[]).reduce((a,x)=>a+partVal(x,k),0):partVal(it,k);
+const grams=it=>it.type==='set'?(it.parts||[]).reduce((a,x)=>a+n0(x.g),0):n0(it.g);
+function sumOf(list,fn){const t={k:0,p:0,f:0,c:0};for(const x of list)for(const k in t)t[k]+=fn(x,k);return t}
+const totals=()=>sumOf(S.items,val);
+const nutHTML=t=>`<div><b>${fmt(t.k)}</b><span><i class="dot" style="background:var(--kc)"></i>ккал</span></div>`+MAC.map(([k,n,col])=>`<div><b>${f1(t[k])}</b><span><i class="dot" style="background:${col}"></i>${n[0]}</span></div>`).join('');
+
+/* ---------- рендер ---------- */
+function renderDay(){
+  const today=keyOf(new Date()),d=dateOf(S.day);
+  const y=new Date();y.setDate(y.getDate()-1);
+  $('#dayT').textContent=S.day===today?'Сьогодні':S.day===keyOf(y)?'Вчора':cap(d.toLocaleDateString('uk-UA',{weekday:'long'}));
+  $('#dayS').textContent=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
+  $('#nextDay').disabled=S.day>=today;
+}
+function renderHero(){
+  const t=totals(),goal=S.kcal||0,m=macros(goal);
+  $('#eaten').textContent=fmt(t.k);
+  $('#goal').textContent=goal?fmt(goal):'—';
+  const pct=goal?t.k/goal*100:0;
+  $('#kbar').style.width=Math.min(100,pct)+'%';
+  $('#pct').textContent=goal?Math.round(pct)+'%':'';
+  const over=goal&&t.k>goal;
+  $('#hero').classList.toggle('over',!!over);
+  $('#leftL').textContent=over?'Понад норму на':'Залишилось';
+  $('#leftV').textContent=goal?fmt(Math.abs(goal-t.k))+' ккал':'—';
+  $('#macros').innerHTML=MAC.map(([k,n,col])=>{
+    const g=m[k],v=t[k],w=g?Math.min(100,v/g*100):0;
+    return `<div class="mrow"><div class="t"><b>${n}</b><span>${fmt(v)} з ${fmt(g)} г</span></div><div class="bar"><i style="width:${w}%;background:${v>g&&g?'var(--bad)':col}"></i></div></div>`;
+  }).join('');
+}
+const PLUS='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+function renderList(){
+  const L=$('#list');
+  $('#cnt').textContent=S.items.length?S.items.length+' '+pl(S.items.length,'запис','записи','записів'):'';
+  if(!S.dReady){L.innerHTML='<div class="empty">Завантаження…</div>';return}
+  if(!S.items.length){L.innerHTML='<div class="empty">Тут поки порожньо.<br>Натисни +, щоб записати їжу.</div>';return}
+  L.innerHTML=S.items.map(it=>{
+    const o=S.open.has(it.id),sel=S.sel.has(it.id),isSet=it.type==='set',ps=it.parts||[];
+    const parts=isSet?`<div class="parts">${ps.map(x=>`<div class="pr"><span>${esc(x.name)}</span><b>${f1(n0(x.g))} г</b></div>`).join('')}</div>`:'';
+    return `<div class="sw${sel?' sel':''}${isSet?' isset':''}" data-id="${esc(it.id)}">
+      <button class="act" aria-label="Зібрати набір з вибраних" tabindex="${sel?0:-1}">${PLUS}</button>
+      <div class="item${isSet?' set':''}${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}">
+        <div class="row"><div class="nmw"><span class="nm">${esc(it.name)}</span>${isSet?`<small>${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')}</small>`:''}</div><span class="g">${f1(grams(it))} г</span></div>
+        <div class="more"><div>${parts}<div class="nut">${nutHTML(sumOf([it],val))}</div></div></div>
+      </div></div>`;
+  }).join('');
+}
+function renderPick(){
+  const q=$('#q').value.trim().toLowerCase();
+  const list=S.products.filter(p=>!q||String(p.name).toLowerCase().includes(q));
+  $('#q').hidden=S.products.length<6;
+  $('#plist').innerHTML=!S.products.length
+    ?'<div class="empty">Список порожній.<br>Додай перший продукт — далі просто обиратимеш його тут.</div>'
+    :(list.length?list.map(p=>`<button class="pitem" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join(''):'<div class="empty">Нічого не знайдено.</div>')
+      +'<div class="hint">Утримуй назву, щоб змінити калорії й БЖУ продукту.</div>';
+  $('#slist').innerHTML=!S.sets.length
+    ?'<div class="empty">Наборів поки немає.<br>На головному екрані свайпни вліво картки, які їси разом, і натисни +.</div>'
+    :S.sets.map(s=>{const ps=s.parts||[];return `<button class="pitem" data-id="${esc(s.id)}">${esc(s.name)}<small>${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')} · ${fmt(sumOf(ps,partVal).k)} ккал</small></button>`}).join('')
+      +'<div class="hint">Утримуй набір, щоб змінити або видалити його.</div>';
+}
+function render(){renderDay();renderHero();renderList();if(!$('#pick').hidden)renderPick();if(!$('#cal').hidden)renderCal()}
+
+/* ---------- шторки ---------- */
+const stack=[];
+function openSheet(id){
+  if(stack.includes(id))return;stack.push(id);
+  const el=$('#'+id),v=$('#veil');
+  el.hidden=false;el.style.zIndex=20+stack.length*2;v.style.zIndex=19+stack.length*2;
+  if(v.hidden){v.hidden=false;v.style.opacity='0'}
+  void el.offsetHeight;el.classList.add('in');v.style.opacity='';
+}
+function closeSheet(id){
+  const i=stack.indexOf(id);if(i<0)return;stack.splice(i,1);
+  const el=$('#'+id);el.classList.remove('in');
+  setTimeout(()=>{if(!stack.includes(id))el.hidden=true},260);
+  const v=$('#veil');
+  if(stack.length)v.style.zIndex=19+stack.length*2;
+  else{v.style.opacity='0';setTimeout(()=>{if(!stack.length){v.hidden=true;v.style.opacity=''}},250)}
+}
+$('#veil').addEventListener('click',()=>stack.length&&closeSheet(stack[stack.length-1]));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length)closeSheet(stack[stack.length-1])});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeSheet(b.dataset.close)));
+const focusLater=el=>setTimeout(()=>el.focus(),60);
+
+/* шторки закриваються свайпом униз (за ручку, заголовок або вміст, прокручений до верху) */
+function sheetDrag(sh){
+  const veil=$('#veil');let s=null;
+  const scrollParent=t=>{for(let el=t;el&&el!==sh;el=el.parentElement){if(/(auto|scroll)/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1)return el}return null};
+  const start=(x,y,target)=>{if(target.closest('input,textarea'))return;s={x,y,sp:scrollParent(target),m:null,last:y,t:performance.now(),v:0,d:0}};
+  const move=(x,y)=>{
+    const dx=x-s.x,dy=y-s.y;
+    if(!s.m){
+      if(Math.hypot(dx,dy)<6)return false;
+      if(dy>0&&Math.abs(dy)>Math.abs(dx)*1.2&&(!s.sp||s.sp.scrollTop<=0)){s.m='drag';sh.classList.add('drag');veil.style.transition='none'}
+      else{s.m='no';return false}
+    }
+    if(s.m!=='drag')return false;
+    const d=dy>0?dy:-Math.sqrt(-dy)*2;
+    sh.style.transform=`translateY(${d}px)`;
+    if(stack[stack.length-1]===sh.id&&stack.length===1)veil.style.opacity=String(1-Math.max(0,Math.min(1,d/sh.offsetHeight)));
+    const now=performance.now(),dt=now-s.t;if(dt>0)s.v=.7*((y-s.last)/dt)+.3*s.v;s.last=y;s.t=now;s.d=d;
+    return true;
+  };
+  const end=()=>{
+    if(!s)return;const was=s.m==='drag',close=was&&(s.v>.45||s.d>Math.min(140,sh.offsetHeight*.3));s=null;
+    if(!was)return;
+    sh.classList.remove('drag');sh.style.transform='';veil.style.transition='';veil.style.opacity='';
+    if(close)closeSheet(sh.id);
+  };
+  sh.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY,e.target)},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(!s)return;const t=e.touches[0];if(move(t.clientX,t.clientY))e.preventDefault()},{passive:false});
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
+  sh.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&e.target.closest('.grip,.sh,.cal-h'))start(e.clientX,e.clientY,e.target)});
+  window.addEventListener('pointermove',e=>{if(s&&e.pointerType==='mouse')move(e.clientX,e.clientY)});
+  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end()});
+}
+document.querySelectorAll('.sheet').forEach(sheetDrag);
+
+/* ---------- жести: дотик, утримання, свайп ---------- */
+function gest(box,sel,h){
+  let st=null,sup=false,heldAt=0;
+  const clear=()=>{if(st){clearTimeout(st.t);st.el.classList.remove('pressing')}};
+  box.addEventListener('pointerdown',e=>{
+    sup=false;
+    if(e.button>0||e.target.closest('input,.act'))return;
+    const el=e.target.closest(sel);if(!el)return;
+    st={el,x:e.clientX,y:e.clientY,mode:null,pid:e.pointerId};
+    if(h.hold){if(!h.noPress)el.classList.add('pressing');st.t=setTimeout(()=>{if(st&&st.el===el&&!st.mode){st.mode='held';el.classList.remove('pressing');sup=true;heldAt=Date.now();vib();h.hold(el.dataset.id,el)}},480)}
+  });
+  box.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.pid||st.mode==='held'||st.mode==='scroll')return;
+    const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.mode){
+      if(h.swipe&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){clear();st.mode='swipe';sup=true;try{st.el.setPointerCapture(e.pointerId)}catch(_){}}
+      else if(Math.hypot(dx,dy)>10){clear();st.mode='scroll';return}
+    }
+    if(st.mode==='swipe')h.swipe(st.el,dx,'move');
+  });
+  const end=(e,cancel)=>{
+    if(!st||e.pointerId!==st.pid)return;
+    const s=st;clear();st=null;
+    if(s.mode==='swipe')h.swipe(s.el,cancel?0:e.clientX-s.x,'end');
+  };
+  box.addEventListener('pointerup',e=>end(e,false));
+  box.addEventListener('pointercancel',e=>end(e,true));
+  box.addEventListener('click',e=>{
+    if(e.target.closest('input,.act'))return;
+    const el=e.target.closest(sel);if(!el)return;
+    if(sup){sup=false;e.preventDefault();return}
+    h.tap&&h.tap(el.dataset.id,el);
+  });
+  box.addEventListener('contextmenu',e=>{
+    const el=e.target.closest(sel);if(!el||!h.hold)return;
+    e.preventDefault();if(Date.now()-heldAt<1500)return;
+    clear();st=null;heldAt=Date.now();h.hold(el.dataset.id,el);
+  });
+}
+
+/* ---------- головний екран ---------- */
+/* шкала калорій: потягни вниз — БЖУ розгортаються за пальцем, угору — згортаються */
+const hero=$('#hero'),hm=$('#hm');let heroOpen=false;
+const EASE='cubic-bezier(.22,1,.36,1)';
+const hmH=()=>hm.firstElementChild.scrollHeight;
+function setHero(o,dur=.42){
+  heroOpen=o;hero.classList.toggle('open',o);hero.setAttribute('aria-expanded',o);
+  const from=hm.getBoundingClientRect().height,to=o?hmH():0;
+  hm.style.transition='none';hm.style.height=from+'px';void hm.offsetHeight;
+  hm.style.transition=`height ${dur}s ${EASE}`;hm.style.height=to+'px';
+}
+hm.addEventListener('transitionend',e=>{if(e.target===hm&&heroOpen)hm.style.height='auto'});
+gest($('#heroW'),'.hero',{noPress:true,hold:()=>{hero.classList.remove('held');void hero.offsetWidth;hero.classList.add('held');setTimeout(openSettings,120)}});
+hero.addEventListener('animationend',()=>hero.classList.remove('held'));
+hero.addEventListener('click',e=>{if(e.detail===0)setHero(!heroOpen)}); // лише з клавіатури
+{
+  let dr=null;
+  const dStart=y=>{dr={y0:y,h0:hm.getBoundingClientRect().height,H:hmH(),last:y,t:performance.now(),v:0};hm.style.transition='none'};
+  const dMove=y=>{
+    let h=dr.h0+(y-dr.y0);
+    if(h<0)h=0;if(h>dr.H)h=dr.H+Math.min(24,Math.sqrt(h-dr.H)*2.5); // м'який опір за межею
+    hm.style.height=h+'px';
+    const now=performance.now(),dt=now-dr.t;if(dt>0)dr.v=.7*((y-dr.last)/dt)+.3*dr.v;dr.last=y;dr.t=now;
+  };
+  const dEnd=()=>{
+    if(!dr)return;const h=hm.getBoundingClientRect().height,p=dr.H?h/dr.H:0,v=dr.v;dr=null;
+    const open=v>.3?true:v<-.3?false:p>.45;
+    const rem=Math.abs((open?1:0)-Math.min(1,p));
+    setHero(open,Math.max(.22,Math.min(.45,rem*.5+.15)));
+  };
+  // дотик
+  let ts=null;
+  hero.addEventListener('touchstart',e=>{const t=e.touches[0];ts={x:t.clientX,y:t.clientY,m:null}},{passive:true});
+  hero.addEventListener('touchmove',e=>{
+    if(!ts)return;const t=e.touches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;
+    if(!ts.m){
+      if(Math.hypot(dx,dy)<6)return;
+      if(Math.abs(dy)>Math.abs(dx)&&((dy>0&&window.scrollY<=0)||(dy<0&&heroOpen))){ts.m='drag';dStart(ts.y)}
+      else{ts.m='native';return}
+    }
+    if(ts.m!=='drag')return;
+    e.preventDefault();dMove(t.clientY);
+  },{passive:false});
+  const tEnd=()=>{if(ts&&ts.m==='drag')dEnd();ts=null};
+  hero.addEventListener('touchend',tEnd);hero.addEventListener('touchcancel',tEnd);
+  // миша
+  let ms=null;
+  hero.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)ms={y:e.clientY,m:null}});
+  window.addEventListener('pointermove',e=>{
+    if(!ms||e.pointerType!=='mouse')return;
+    if(!ms.m){if(Math.abs(e.clientY-ms.y)<6)return;ms.m='drag';dStart(ms.y)}
+    dMove(e.clientY);
+  });
+  window.addEventListener('pointerup',e=>{if(ms&&ms.m)dEnd();ms=null});
+}
+function toggleOpen(id,sw){
+  S.open.has(id)?S.open.delete(id):S.open.add(id);
+  const c=sw.querySelector('.item');c.classList.toggle('open',S.open.has(id));c.setAttribute('aria-expanded',S.open.has(id));
+}
+gest($('#list'),'.sw',{
+  tap:toggleOpen,
+  hold:id=>{const it=S.items.find(i=>i.id===id);if(!it)return;it.type==='set'?openEd('entry',it):openGrams('edit',id)},
+  swipe:(el,dx,ph)=>{
+    const card=el.querySelector('.item'),id=el.dataset.id,b=S.sel.has(id)?-76:0;
+    if(ph==='move'){el.classList.add('drag');const x=Math.max(-120,Math.min(0,b+dx));card.style.transform=`translateX(${x}px)`;el.classList.toggle('peek',x<-20);return}
+    el.classList.remove('drag','peek');card.style.transform='';
+    const on=b+dx<-38;on?S.sel.add(id):S.sel.delete(id);
+    el.classList.toggle('sel',on);el.querySelector('.act').tabIndex=on?0:-1;
+  }
+});
+$('#list').addEventListener('click',e=>{if(e.target.closest('.act'))openEd('create')});
+$('#list').addEventListener('keydown',e=>{
+  if(!e.target.classList.contains('item'))return;
+  const sw=e.target.closest('.sw');
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOpen(sw.dataset.id,sw)}
+});
+$('#fab').addEventListener('click',()=>{$('#q').value='';renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
+$('#prevDay').addEventListener('click',()=>slideDay(stepKey(-1)));
+$('#nextDay').addEventListener('click',()=>slideDay(stepKey(1)));
+/* дні: свайп по даті або шкалі — сусідній день; один дотик до дати — календар, подвійний — сьогодні */
+let daySup=false,tapT=null;
+function slideDay(k){
+  if(k===S.day||k>keyOf(new Date()))return;
+  const dir=k>S.day?1:-1;goDay(k);
+  for(const el of [$('#dayBtn'),$('#list')]){
+    el.style.transition='none';el.style.transform=`translateX(${dir*(el.id==='list'?24:40)}px)`;el.style.opacity='0';void el.offsetWidth;
+    el.style.transition=`transform .32s ${EASE},opacity .25s`;el.style.transform='';el.style.opacity='';
+  }
+}
+const stepKey=n=>{const d=dateOf(S.day);d.setDate(d.getDate()+n);return keyOf(d)};
+function daySwipe(el){
+  let s=null;const lab=$('#dayBtn');
+  const back=()=>{lab.style.transition=`transform .3s ${EASE},opacity .3s`;lab.style.transform='';lab.style.opacity=''};
+  el.addEventListener('pointerdown',e=>{daySup=false;if(e.button>0)return;s={x:e.clientX,y:e.clientY,m:null,id:e.pointerId}});
+  el.addEventListener('pointermove',e=>{
+    if(!s||e.pointerId!==s.id)return;const dx=e.clientX-s.x,dy=e.clientY-s.y;
+    if(!s.m){if(Math.hypot(dx,dy)<10)return;s.m=Math.abs(dx)>Math.abs(dy)*1.3?'h':'v';if(s.m==='h'){daySup=true;try{el.setPointerCapture(e.pointerId)}catch(_){}}}
+    if(s.m!=='h')return;
+    const x=dx<0&&$('#nextDay').disabled?dx/4:dx;
+    lab.style.transition='none';lab.style.transform=`translateX(${x*.6}px)`;lab.style.opacity=String(1-Math.min(.7,Math.abs(x)/260));
+  });
+  el.addEventListener('pointerup',e=>{
+    if(!s||e.pointerId!==s.id)return;const m=s.m,dx=e.clientX-s.x;s=null;if(m!=='h')return;
+    if(dx<-50&&!$('#nextDay').disabled)slideDay(stepKey(1));else if(dx>50)slideDay(stepKey(-1));else back();
+  });
+  el.addEventListener('pointercancel',()=>{if(s&&s.m==='h')back();s=null});
+}
+daySwipe($('.top'));daySwipe($('#heroW'));
+$('#dayBtn').addEventListener('click',()=>{
+  if(daySup){daySup=false;return}
+  if(tapT){clearTimeout(tapT);tapT=null;slideDay(keyOf(new Date()))}
+  else tapT=setTimeout(()=>{tapT=null;openCal()},260);
+});
+function goDay(k){if(k>keyOf(new Date()))return;S.day=k;S.open.clear();S.sel.clear();subDay()}
+function shiftDay(n){const d=dateOf(S.day);d.setDate(d.getDate()+n);goDay(keyOf(d))}
+
+/* ---------- вибір: продукти й набори ---------- */
+const pager=$('#pager');
+function tabUI(){document.querySelectorAll('.seg button').forEach((b,j)=>b.classList.toggle('on',j===S.tab));$('#newProd').hidden=S.tab!==0}
+pager.addEventListener('scroll',()=>{const i=Math.round(pager.scrollLeft/Math.max(1,pager.clientWidth));if(i!==S.tab){S.tab=i;tabUI()}},{passive:true});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.tab=+b.dataset.tab;tabUI();pager.scrollTo({left:S.tab*pager.clientWidth,behavior:'smooth'})}));
+$('#q').addEventListener('input',renderPick);
+gest($('#plist'),'.pitem',{tap:id=>openGrams('add',id),hold:id=>openProd(id)});
+gest($('#slist'),'.pitem',{tap:id=>openEd('use',S.sets.find(s=>s.id===id)),hold:id=>openEd('tpl',S.sets.find(s=>s.id===id))});
+$('#newProd').addEventListener('click',()=>openProd(null));
+
+/* ---------- вага продукту ---------- */
+let G=null;
+function openGrams(mode,id){
+  const src=mode==='add'?S.products.find(p=>p.id===id):S.items.find(i=>i.id===id);
+  if(!src)return;
+  G={mode,id,src};
+  $('#gT').textContent=src.name;
+  $('#gIn').value=mode==='edit'?String(src.g).replace('.',','):'';
+  $('#gDel').hidden=mode!=='edit';$('#gDel').textContent='Видалити запис';
+  gPrev();openSheet('grams');focusLater($('#gIn'));
+}
+function gPrev(){
+  const g=num($('#gIn').value),s=G&&G.src;
+  $('#gPrev').textContent=s&&g>0?`${fmt(g/100*n0(s.k))} ккал · Б ${f1(g/100*n0(s.p))} · Ж ${f1(g/100*n0(s.f))} · В ${f1(g/100*n0(s.c))}`:'Введи вагу в грамах';
+}
+$('#gIn').addEventListener('input',gPrev);
+$('#gIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#gOk').click()});
+$('#gOk').addEventListener('click',()=>{
+  const g=num($('#gIn').value);
+  if(!(g>0)){$('#gPrev').textContent='Введи вагу більше нуля';$('#gIn').focus();return}
+  const gg=Math.round(g*10)/10;
+  if(G.mode==='add'){
+    const p=G.src;
+    S.items.push({id:rid(),pid:p.id,name:p.name,g:gg,k:n0(p.k),p:n0(p.p),f:n0(p.f),c:n0(p.c)});
+    closeSheet('grams');closeSheet('pick');
+  }else{const it=S.items.find(i=>i.id===G.id);if(it)it.g=gg;closeSheet('grams')}
+  saveDay();render();
+});
+$('#gDel').addEventListener('click',()=>{
+  const b=$('#gDel');
+  if(b.textContent!=='Точно видалити?'){b.textContent='Точно видалити?';return}
+  S.items=S.items.filter(i=>i.id!==G.id);S.open.delete(G.id);S.sel.delete(G.id);closeSheet('grams');saveDay();render();
+});
+
+/* ---------- продукт ---------- */
+let P=null;
+const PF=[['pK','k'],['pP','p'],['pF','f'],['pC','c']];
+function openProd(id){
+  const p=id?S.products.find(x=>x.id===id):null;
+  if(id&&!p)return;
+  P={id};
+  $('#pT').textContent=p?'Редагувати продукт':'Новий продукт';
+  $('#pName').value=p?p.name:'';
+  PF.forEach(([el,k])=>$('#'+el).value=p?String(n0(p[k])).replace('.',','):'');
+  $('#pErr').textContent='';$('#pDel').hidden=!p;$('#pDel').textContent='Видалити продукт';
+  openSheet('prod');if(!p)focusLater($('#pName'));
+}
+$('#pSave').addEventListener('click',()=>{
+  const name=$('#pName').value.trim();
+  if(!name){$('#pErr').textContent='Напиши назву продукту';return}
+  const d={name:name.slice(0,80)};
+  for(const [el,k] of PF){
+    const raw=$('#'+el).value.trim(),v=raw===''?(k==='k'?NaN:0):num(raw);
+    if(!(v>=0)){$('#pErr').textContent=k==='k'?'Вкажи калорії на 100 г':'Перевір числа: лише цифри, 0 або більше';return}
+    d[k]=Math.round(v*10)/10;
+  }
+  if(P.id){
+    const id=P.id,i=S.products.findIndex(x=>x.id===id);if(i>=0)S.products[i]={...d,id};
+    const upd=x=>{if(x.pid===id){Object.assign(x,d);return true}return false};
+    let ch=false;
+    for(const it of S.items){if(it.type==='set'){for(const x of it.parts||[])if(upd(x))ch=true}else if(upd(it))ch=true}
+    if(ch)saveDay();
+    for(const s of S.sets){let c2=false;for(const x of s.parts||[])if(upd(x))c2=true;if(c2)saveSet(s.id,{name:s.name,parts:clone(s.parts)})}
+    saveProd(id,d);
+  }else{
+    const id=rid();S.products.push({...d,id});sortBy(S.products);
+    saveProd(id,d);
+  }
+  closeSheet('prod');render();
+});
+$('#pDel').addEventListener('click',async()=>{
+  const b=$('#pDel');
+  if(b.textContent!=='Точно видалити?'){b.textContent='Точно видалити?';return}
+  const id=P.id;S.products=S.products.filter(x=>x.id!==id);closeSheet('prod');renderPick();
+  delRow('products',id);
+});
+const sortBy=a=>a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'uk'));
+
+/* ---------- набори ---------- */
+// mode: create — з свайпнутих карток; use — додати збережений набір; entry — змінити запис дня; tpl — змінити збережений набір
+let E=null;
+function openEd(mode,src){
+  let parts=[],name='';
+  if(mode==='create'){
+    const its=S.items.filter(i=>S.sel.has(i.id));if(!its.length)return;
+    its.forEach(it=>it.type==='set'?(it.parts||[]).forEach(x=>parts.push({...x})):parts.push({pid:it.pid,name:it.name,g:it.g,k:it.k,p:it.p,f:it.f,c:it.c}));
+  }else{if(!src)return;parts=clone(src.parts||[]);name=src.name}
+  parts.forEach(x=>x.rid=rid());
+  E={mode,id:src&&src.id,sid:src&&(src.sid||src.id),name,parts};
+  const named=mode==='create'||mode==='tpl';
+  $('#eT').textContent=mode==='create'?'Новий набір':mode==='tpl'?'Редагувати набір':name;
+  $('#eNameW').hidden=!named;$('#eName').value=name;
+  $('#eTip').textContent=mode==='tpl'||mode==='create'?'Свайпни продукт убік, щоб прибрати його з набору.':'Свайпни продукт убік, щоб прибрати його лише з цього запису — збережений набір не зміниться.';
+  $('#eOk').textContent=mode==='create'?'Зберегти набір':mode==='use'?'Додати':'Зберегти';
+  $('#eDel').hidden=!(mode==='entry'||mode==='tpl');$('#eDel').textContent=mode==='entry'?'Видалити запис':'Видалити набір';
+  $('#eErr').textContent='';
+  renderEd();openSheet('ed');if(mode==='create')focusLater($('#eName'));
+}
+function renderEd(){
+  $('#eRows').innerHTML=E.parts.length?E.parts.map(x=>`<div class="erow" data-id="${x.rid}"><div class="en"><b>${esc(x.name)}</b><span data-kc>${fmt(partVal(x,'k'))} ккал</span></div><div class="gi"><input inputmode="decimal" autocomplete="off" data-rid="${x.rid}" value="${esc(String(n0(x.g)).replace('.',','))}" aria-label="Грами"><span>г</span></div></div>`).join('')
+    :'<div class="empty">Продуктів не лишилось. Закрий вікно, щоб почати заново.</div>';
+  edTot();
+}
+function edTot(){$('#eTot').innerHTML=nutHTML(sumOf(E.parts,partVal));$('#eOk').disabled=!E.parts.length}
+$('#eRows').addEventListener('input',e=>{
+  const r=e.target.dataset.rid;if(!r)return;
+  const x=E.parts.find(p=>p.rid===r);if(!x)return;
+  x.g=n0(e.target.value);
+  e.target.closest('.erow').querySelector('[data-kc]').textContent=fmt(partVal(x,'k'))+' ккал';edTot();
+});
+gest($('#eRows'),'.erow',{swipe:(el,dx,ph)=>{
+  if(ph==='move'){el.style.transition='none';el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1-Math.min(.7,Math.abs(dx)/250));return}
+  el.style.transition='';
+  if(Math.abs(dx)>90){
+    el.style.transform=`translateX(${dx>0?110:-110}%)`;el.style.opacity='0';const id=el.dataset.id;
+    setTimeout(()=>{E.parts=E.parts.filter(x=>x.rid!==id);renderEd()},200);
+  }else{el.style.transform='';el.style.opacity=''}
+}});
+$('#eOk').addEventListener('click',()=>{
+  const parts=E.parts.filter(x=>n0(x.g)>0).map(({rid:_,...x})=>({...x,g:Math.round(n0(x.g)*10)/10}));
+  if(!parts.length){$('#eErr').textContent='Вкажи вагу хоча б одного продукту';return}
+  if(E.mode==='create'||E.mode==='tpl'){
+    const name=$('#eName').value.trim();
+    if(!name){$('#eErr').textContent='Напиши назву набору';$('#eName').focus();return}
+    const d={name:name.slice(0,80),parts};
+    if(E.mode==='create'){
+      const id=rid();S.sets.push({...clone(d),id});sortBy(S.sets);saveSet(id,d);
+      S.sel.clear();toast(`Набір «${d.name}» збережено`);
+    }else{
+      const i=S.sets.findIndex(s=>s.id===E.id);if(i>=0)S.sets[i]={...clone(d),id:E.id};sortBy(S.sets);saveSet(E.id,d);
+    }
+  }else if(E.mode==='use'){
+    S.items.push({id:rid(),type:'set',sid:E.sid,name:E.name,parts});saveDay();closeSheet('pick');
+  }else{
+    const it=S.items.find(i=>i.id===E.id);if(it){it.parts=parts;saveDay()}
+  }
+  closeSheet('ed');render();
+});
+$('#eDel').addEventListener('click',async()=>{
+  const b=$('#eDel');
+  if(b.textContent!=='Точно видалити?'){b.textContent='Точно видалити?';return}
+  if(E.mode==='entry'){S.items=S.items.filter(i=>i.id!==E.id);S.open.delete(E.id);S.sel.delete(E.id);saveDay()}
+  else{const id=E.id;S.sets=S.sets.filter(s=>s.id!==id);delRow('sets',id)}
+  closeSheet('ed');render();
+});
+
+/* ---------- норма й БЖУ ---------- */
+let T=null;
+function openSettings(){
+  T={k:S.kcal||2000,sh:{...S.split}};
+  $('#sIn').value=T.k;fillMac(null);$('#sErr').textContent='';
+  $('#acEmail').textContent=S.email?'Акаунт: '+S.email:'';
+  const d=$('#acDel');d.dataset.step='';d.textContent='Видалити акаунт';
+  openSheet('set');
+}
+function fillMac(skip){
+  const m=macros(T.k||0,T.sh);
+  for(const [k] of MAC){if(k!==skip)$('#m_'+k).value=T.k>0?Math.round(m[k]):'';$('#pc_'+k).textContent=Math.round(T.sh[k]*100)+'%'}
+}
+$('#sIn').addEventListener('input',()=>{const v=num($('#sIn').value);T.k=v>0?v:0;fillMac(null)});
+for(const [k] of MAC){
+  const inp=$('#m_'+k);
+  inp.addEventListener('input',()=>{
+    const g=num(inp.value);if(!(g>=0)||!(T.k>0))return;
+    const s=Math.min(1,g*CAL[k]/T.k),[a,b]=MAC.map(x=>x[0]).filter(x=>x!==k);
+    const ra=T.sh[a],rb=T.sh[b],sum=ra+rb,rest=1-s;
+    T.sh[a]=sum>0?rest*ra/sum:rest/2;T.sh[b]=sum>0?rest*rb/sum:rest/2;T.sh[k]=s;
+    fillMac(k);
+  });
+  inp.addEventListener('blur',()=>fillMac(null));
+}
+$('#sReset').addEventListener('click',()=>{T.sh={...DEF};fillMac(null)});
+$('#sOk').addEventListener('click',()=>{
+  const v=Math.round(num($('#sIn').value));
+  if(!(v>=500&&v<=10000)){$('#sErr').textContent='Норма калорій — число від 500 до 10 000';return}
+  S.kcal=v;S.split={p:+T.sh.p.toFixed(4),f:+T.sh.f.toFixed(4),c:+T.sh.c.toFixed(4)};
+  saveSettings();closeSheet('set');render();
+});
+function calcHTML(k){const m=macros(k>0?k:0,DEF);return MAC.map(([x,n,col])=>`<div><b>${k>0?fmt(m[x]):'—'}<span> г</span></b><span><i class="dot" style="background:${col}"></i> ${n}</span></div>`).join('')}
+$('#oCalc').innerHTML=calcHTML(0);
+$('#oIn').addEventListener('input',()=>$('#oCalc').innerHTML=calcHTML(num($('#oIn').value)));
+$('#oIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#oOk').click()});
+$('#oOk').addEventListener('click',()=>{
+  const v=Math.round(num($('#oIn').value));
+  if(!(v>=500&&v<=10000)){$('#oErr').textContent='Введи число від 500 до 10 000';return}
+  S.kcal=v;S.split={...DEF};saveSettings();$('#ob').hidden=true;$('#fab').hidden=false;render();
+});
+
+/* ---------- календар ---------- */
+let CM=null;
+async function openCal(){
+  const d=dateOf(S.day);CM={y:d.getFullYear(),m:d.getMonth(),data:{}};
+  renderCal();openSheet('cal');
+  try{
+    const {data,error}=await sb.from('days').select('day,kcal,norm').order('day',{ascending:false}).limit(1000);
+    if(!error)(data||[]).forEach(v=>{CM.data[v.day]={kcal:num(v.kcal)||0,norm:num(v.norm)||null}});
+  }catch(e){}
+  renderCal();
+}
+function renderCal(){
+  if(!CM)return;
+  const {y,m}=CM,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7,today=keyOf(new Date()),now=new Date();
+  $('#cMon').textContent=cap(first.toLocaleDateString('uk-UA',{month:'long',year:'numeric'}).replace(/\s*р\.?$/,''));
+  $('#cNext').disabled=y>now.getFullYear()||(y===now.getFullYear()&&m>=now.getMonth());
+  const info=k=>k===S.day?{kcal:totals().k,norm:S.dayNorm}:CM.data[k];
+  let h='';for(let i=0;i<off;i++)h+='<span></span>';
+  for(let d=1;d<=n;d++){
+    const k=y+'-'+pad(m+1)+'-'+pad(d);let cls='cd',inner='',lab='';
+    if(k>today)cls+=' fut';
+    else if(k===today){
+      // сьогодні: поки не дійшов до норми — кружечок заповнюється сірим; у межах ±200 — зелений; перебір 200–600 — жовтий; понад 600 — червоний
+      const x=info(k),e=x?x.kcal:0,nm=(x&&x.norm)||S.kcal,pc=nm?Math.min(100,e/nm*100):0;cls+=' today';lab=`, сьогодні, ${fmt(e)} ккал`;
+      const df=nm?e-nm:-1;
+      if(nm&&df>=-200)cls+=df<=200?' g':df<=600?' y':' r';
+      else inner=`<i class="fill" style="height:${pc}%"></i>`;
+    }
+    else{const x=info(k);if(x&&x.kcal>=100){const nm=x.norm||S.kcal;if(nm){const df=Math.abs(x.kcal-nm);cls+=df<=200?' g':df<=600?' y':' r'}lab=`, ${fmt(x.kcal)} ккал`}}
+    if(k===S.day)cls+=' sel';
+    h+=`<button class="${cls}" data-k="${k}"${k>today?' disabled':''} aria-label="${d}${lab}"><b>${inner}<span>${d}</span></b></button>`;
+  }
+  for(let i=(off+n)%7;i&&i<7;i++)h+='<span></span>';
+  $('#cGrid').innerHTML=h;
+}
+$('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||b.disabled)return;goDay(b.dataset.k)});
+function monthGo(dir){
+  if(dir>0&&$('#cNext').disabled)return;
+  CM.m+=dir;if(CM.m<0){CM.m=11;CM.y--}if(CM.m>11){CM.m=0;CM.y++}
+  const g=$('#cGrid');g.style.transition='none';renderCal();
+  g.style.transform=`translateX(${dir*70}px)`;g.style.opacity='0';void g.offsetWidth;
+  g.style.transition='';g.style.transform='';g.style.opacity='';
+}
+$('#cPrev').addEventListener('click',()=>monthGo(-1));
+$('#cNext').addEventListener('click',()=>monthGo(1));
+{ // свайп місяців
+  const w=$('#cWrap'),g=$('#cGrid');let s=null,sup=false;
+  const back=()=>{g.style.transition='';g.style.transform='';g.style.opacity=''};
+  w.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,m:null,id:e.pointerId};sup=false});
+  w.addEventListener('pointermove',e=>{
+    if(!s||e.pointerId!==s.id)return;
+    const dx=e.clientX-s.x,dy=e.clientY-s.y;
+    if(!s.m){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){s.m='h';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>10)s.m='v'}
+    if(s.m==='h'){const lim=dx<0&&$('#cNext').disabled?dx/4:dx;g.style.transition='none';g.style.transform=`translateX(${lim}px)`;g.style.opacity=String(1-Math.min(.6,Math.abs(lim)/400))}
+  });
+  w.addEventListener('pointerup',e=>{
+    if(!s||e.pointerId!==s.id)return;const dx=e.clientX-s.x,m=s.m;s=null;if(m!=='h')return;
+    if(dx<-50&&!$('#cNext').disabled)monthGo(1);else if(dx>50)monthGo(-1);else back();
+  });
+  w.addEventListener('pointercancel',()=>{if(s&&s.m==='h')back();s=null});
+  w.addEventListener('click',e=>{if(sup){sup=false;e.stopPropagation();e.preventDefault()}},true);
+}
+$('#cToday').addEventListener('click',()=>{const t=new Date();goDay(keyOf(t));if(CM.y!==t.getFullYear()||CM.m!==t.getMonth()){CM.y=t.getFullYear();CM.m=t.getMonth();renderCal()}});
+
+/* ---------- дані ---------- */
+function check(){
+  if(S.sReady&&S.pReady&&S.dReady){clearTimeout(loadTimer);if($('#note').dataset.load){note('');delete $('#note').dataset.load}}
+  const need=!!uid&&S.sReady&&!S.kcal;
+  if(need&&$('#ob').hidden)focusLater($('#oIn'));
+  $('#ob').hidden=!need;$('#fab').hidden=!uid||!S.kcal;
+  render();
+}
+function loadFail(e){console.error(e);clearTimeout(loadTimer);note('Не вдалося завантажити дані. Перевір інтернет і онови сторінку.');S.sReady=S.pReady=S.dReady=true;render()}
+let dayReq=0;
+async function subDay(){
+  S.dReady=false;S.items=[];S.dayNorm=null;render();
+  if(!uid)return;
+  const k=S.day,my=++dayReq;
+  const {data,error}=await sb.from('days').select('items,norm').eq('day',k).maybeSingle();
+  if(my!==dayReq||k!==S.day)return;
+  if(error)return loadFail(error);
+  S.items=data&&Array.isArray(data.items)?clone(data.items):[];S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;
+  S.dReady=true;check();
+}
+async function loadAll(){
+  const [st,pr,se]=await Promise.all([
+    sb.from('settings').select('kcal,split').maybeSingle(),
+    sb.from('products').select('id,name,k,p,f,c'),
+    sb.from('sets').select('id,name,parts')
+  ]);
+  const err=st.error||pr.error||se.error;if(err)return loadFail(err);
+  const d=st.data;
+  S.kcal=d&&num(d.kcal)>0?num(d.kcal):null;
+  S.split=d&&validSplit(d.split)?{p:num(d.split.p),f:num(d.split.f),c:num(d.split.c)}:{...DEF};
+  S.products=sortBy((pr.data||[]).map(p=>({id:p.id,name:p.name,k:num(p.k),p:num(p.p),f:num(p.f),c:num(p.c)})));
+  S.sets=sortBy((se.data||[]).map(s=>({id:s.id,name:s.name,parts:Array.isArray(s.parts)?s.parts:[]})));
+  S.sReady=S.pReady=true;check();
+}
+function startData(){
+  S.sReady=S.pReady=S.dReady=false;
+  clearTimeout(loadTimer);
+  loadTimer=setTimeout(()=>{note('Не вдається з\'єднатися з сервером. Перевір інтернет.');$('#note').dataset.load='1'},10000);
+  loadAll();subDay();
+}
+function resetState(){
+  Object.assign(S,{kcal:null,split:{...DEF},products:[],sets:[],items:[],dayNorm:null,sReady:false,pReady:false,dReady:false});
+  S.open.clear();S.sel.clear();S.day=keyOf(new Date());
+  while(stack.length)closeSheet(stack[stack.length-1]);
+  $('#ob').hidden=true;note('');render();
+}
+// повернувся до застосунку (наприклад, з іншого пристрою щось додав) — підтягуємо свіже
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uid&&!busy()&&!stack.length){loadAll();subDay()}});
+
+/* ---------- вхід і акаунт ---------- */
+let AM='in';
+const AUTH_TXT={
+  in:{t:'IziKalorii',s:'',ok:'Увійти',mode:'Зареєструватись'},
+  up:{t:'Новий акаунт',s:'Email і пароль — і все. Жодних анкет.',ok:'Зареєструватися',mode:'Уже є акаунт? Увійти'},
+  forgot:{t:'Відновлення пароля',s:'Надішлемо на email посилання, щоб задати новий пароль.',ok:'Надіслати посилання',mode:'Пам\'ятаєш пароль? Увійти'},
+  newpass:{t:'Новий пароль',s:'Придумай новий пароль — щонайменше 6 символів.',ok:'Зберегти пароль',mode:''}
+};
+function showAuth(mode){
+  AM=mode;const T=AUTH_TXT[mode];
+  $('#aT').textContent=T.t;$('#aSub').textContent=T.s;$('#aSub').hidden=!T.s;$('#aT').style.marginBottom=T.s?'':'28px';$('#aOk').textContent=T.ok;
+  $('#aMode').textContent=T.mode;$('#aMode').hidden=!T.mode;
+  $('#aForgot').hidden=mode!=='in';
+  $('#aEmailW').hidden=mode==='newpass';$('#aPassW').hidden=mode==='forgot';
+  $('#aGoogleW').hidden=mode==='forgot'||mode==='newpass';
+  $('#aPass').autocomplete=mode==='in'?'current-password':'new-password';
+  $('#aErr').textContent='';$('#aMsg').hidden=true;$('#aForm').hidden=false;
+  $('#auth').hidden=false;$('#fab').hidden=true;
+}
+const authErr=e=>{
+  const m=String(e&&e.message||'');
+  return /invalid login/i.test(m)?'Невірний email або пароль':
+    /already registered|already exists/i.test(m)?'Такий email уже зареєстрований — увійди':
+    /not confirmed/i.test(m)?'Спершу підтверди email — посилання в листі':
+    /password.*(6|short|least)/i.test(m)?'Пароль має бути щонайменше 6 символів':
+    /rate limit|too many/i.test(m)?'Забагато спроб. Зачекай кілька хвилин':
+    /provider is not enabled|unsupported provider/i.test(m)?'Вхід через Google ще не налаштований':
+    /fetch|network/i.test(m)?'Немає зв\'язку з сервером. Перевір інтернет':m||'Щось пішло не так';
+};
+function authMsg(t){$('#aForm').hidden=true;$('#aGoogleW').hidden=true;$('#aForgot').hidden=true;$('#aMsg').textContent=t;$('#aMsg').hidden=false;$('#aMode').textContent='Повернутися до входу';$('#aMode').hidden=false;AM='msg'}
+const redirectTo=()=>location.origin+location.pathname;
+$('#aMode').addEventListener('click',()=>showAuth(AM==='in'?'up':'in'));
+$('#aForgot').addEventListener('click',()=>showAuth('forgot'));
+$('#aGoogle').addEventListener('click',async()=>{
+  $('#aErr').textContent='';
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirectTo()}});
+  if(error)$('#aErr').textContent=authErr(error);
+});
+$('#aForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('#aEmail').value.trim(),pass=$('#aPass').value,b=$('#aOk');
+  if(AM!=='newpass'&&!/^\S+@\S+\.\S+$/.test(email)){$('#aErr').textContent='Перевір email';return}
+  if(AM!=='forgot'&&pass.length<6){$('#aErr').textContent='Пароль має бути щонайменше 6 символів';return}
+  b.disabled=true;$('#aErr').textContent='';
+  try{
+    if(AM==='in'){const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error}
+    else if(AM==='up'){
+      const {data,error}=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:redirectTo()}});if(error)throw error;
+      if(!data.session)authMsg(`Ми надіслали лист на ${email}. Відкрий його й натисни посилання, щоб підтвердити адресу — після цього ти одразу увійдеш.`);
+    }else if(AM==='forgot'){
+      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:redirectTo()});if(error)throw error;
+      authMsg(`Якщо акаунт з адресою ${email} існує, ми надіслали туди посилання для нового пароля.`);
+    }else if(AM==='newpass'){
+      const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;
+      recovering=false;$('#aPass').value='';const {data}=await sb.auth.getSession();onAuth('SIGNED_IN',data.session);toast('Пароль змінено');
+    }
+  }catch(err){$('#aErr').textContent=authErr(err)}
+  b.disabled=false;
+});
+function onAuth(ev,session){
+  if(ev==='PASSWORD_RECOVERY'){recovering=true;showAuth('newpass');return}
+  if(recovering&&ev!=='SIGNED_OUT')return;
+  const id=session&&session.user?session.user.id:null;
+  if(location.hash.includes('access_token')||location.hash.includes('error'))history.replaceState(null,'',location.pathname+location.search);
+  if(id){
+    S.email=session.user.email||'';
+    if(id!==uid){uid=id;resetState();startData()}
+    $('#auth').hidden=true;check();
+  }else{uid=null;resetState();showAuth('in')}
+}
+// акаунт у вікні «Денна норма»
+$('#acOut').addEventListener('click',async()=>{await sb.auth.signOut()});
+$('#acExport').addEventListener('click',async()=>{
+  const b=$('#acExport');b.disabled=true;
+  try{
+    const [st,pr,se,dy]=await Promise.all([sb.from('settings').select('kcal,split').maybeSingle(),sb.from('products').select('id,name,k,p,f,c'),sb.from('sets').select('id,name,parts'),sb.from('days').select('day,items,kcal,norm').order('day')]);
+    const err=st.error||pr.error||se.error||dy.error;if(err)throw err;
+    const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),settings:st.data,products:pr.data,sets:se.data,days:dy.data},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`izikalorii-${keyOf(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){toast('Не вдалося завантажити дані')}
+  b.disabled=false;
+});
+$('#acDel').addEventListener('click',async()=>{
+  const b=$('#acDel');
+  if(b.dataset.step!=='1'){b.dataset.step='1';b.textContent='Точно? Усі записи зникнуть назавжди';return}
+  b.disabled=true;
+  const {error}=await sb.rpc('delete_me');
+  b.disabled=false;b.dataset.step='';b.textContent='Видалити акаунт';
+  if(error){toast('Не вдалося видалити акаунт');return}
+  await sb.auth.signOut();toast('Акаунт видалено');
+});
+
+let lastToday=keyOf(new Date());
+setInterval(()=>{const t=keyOf(new Date());if(t!==lastToday){if(S.day===lastToday)goDay(t);lastToday=t;renderDay()}},60000);
+renderDay();
+if(!sb){note('Не вдалося завантажити застосунок. Перевір інтернет і онови сторінку.')}
+else{
+  showAuth('in');$('#auth').classList.add('boot'); // поки перевіряємо, чи вже увійшов — без мерехтіння форми
+  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{$('#auth').classList.remove('boot');onAuth(ev,session)},0)});
+}
+}
+</script>
+</body>
+</html>
