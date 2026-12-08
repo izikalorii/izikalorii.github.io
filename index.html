@@ -413,10 +413,9 @@ const nutHTML=t=>`<div><b>${fmt(t.k)}</b><span><i class="dot" style="background:
 /* ---------- рендер ---------- */
 function renderDay(){
   const today=keyOf(new Date()),d=dateOf(S.day);
-  const y=new Date();y.setDate(y.getDate()-1);
-  $('#dayT').textContent=S.day===today?'Сьогодні':S.day===keyOf(y)?'Вчора':cap(d.toLocaleDateString('uk-UA',{weekday:'long'}));
+  const y=new Date();y.setDate(y.getDate()-1);const tm=new Date();tm.setDate(tm.getDate()+1);
+  $('#dayT').textContent=S.day===today?'Сьогодні':S.day===keyOf(y)?'Вчора':S.day===keyOf(tm)?'Завтра':cap(d.toLocaleDateString('uk-UA',{weekday:'long'}));
   $('#dayS').textContent=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
-  $('#nextDay').disabled=S.day>=today;
 }
 function renderHero(){
   const t=totals(),goal=S.kcal||0,m=macros(goal);
@@ -644,7 +643,7 @@ $('#nextDay').addEventListener('click',()=>slideDay(stepKey(1)));
 /* дні: свайп по даті або шкалі — сусідній день; один дотик до дати — календар, подвійний — сьогодні */
 let daySup=false,tapT=null;
 function slideDay(k){
-  if(k===S.day||k>keyOf(new Date()))return;
+  if(k===S.day)return;
   const dir=k>S.day?1:-1;goDay(k);
   for(const el of [$('#dayBtn'),$('#list')]){
     el.style.transition='none';el.style.transform=`translateX(${dir*(el.id==='list'?24:40)}px)`;el.style.opacity='0';void el.offsetWidth;
@@ -675,7 +674,7 @@ $('#dayBtn').addEventListener('click',()=>{
   if(tapT){clearTimeout(tapT);tapT=null;slideDay(keyOf(new Date()))}
   else tapT=setTimeout(()=>{tapT=null;openCal()},260);
 });
-function goDay(k){if(k>keyOf(new Date()))return;S.day=k;S.open.clear();S.sel.clear();subDay()}
+function goDay(k){S.day=k;S.open.clear();S.sel.clear();subDay()}
 function shiftDay(n){const d=dateOf(S.day);d.setDate(d.getDate()+n);goDay(keyOf(d))}
 
 /* ---------- вибір: продукти й набори ---------- */
@@ -891,13 +890,11 @@ function renderCal(){
   if(!CM)return;
   const {y,m}=CM,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7,today=keyOf(new Date()),now=new Date();
   $('#cMon').textContent=cap(first.toLocaleDateString('uk-UA',{month:'long',year:'numeric'}).replace(/\s*р\.?$/,''));
-  $('#cNext').disabled=y>now.getFullYear()||(y===now.getFullYear()&&m>=now.getMonth());
   const info=k=>k===S.day?{kcal:totals().k,norm:S.dayNorm}:CM.data[k];
   let h='';for(let i=0;i<off;i++)h+='<span></span>';
   for(let d=1;d<=n;d++){
     const k=y+'-'+pad(m+1)+'-'+pad(d);let cls='cd',inner='',lab='';
-    if(k>today)cls+=' fut';
-    else if(k===today){
+    if(k===today){
       // сьогодні: поки не дійшов до норми — кружечок заповнюється сірим; у межах ±200 — зелений; перебір 200–600 — жовтий; понад 600 — червоний
       const x=info(k),e=x?x.kcal:0,nm=(x&&x.norm)||S.kcal,pc=nm?Math.min(100,e/nm*100):0;cls+=' today';lab=`, сьогодні, ${fmt(e)} ккал`;
       const df=nm?e-nm:-1;
@@ -906,7 +903,7 @@ function renderCal(){
     }
     else{const x=info(k);if(x&&x.kcal>=100){const nm=x.norm||S.kcal;if(nm){const df=Math.abs(x.kcal-nm);cls+=df<=200?' g':df<=600?' y':' r'}lab=`, ${fmt(x.kcal)} ккал`}}
     if(k===S.day)cls+=' sel';
-    h+=`<button class="${cls}" data-k="${k}"${k>today?' disabled':''} aria-label="${d}${lab}"><b>${inner}<span>${d}</span></b></button>`;
+    h+=`<button class="${cls}" data-k="${k}" aria-label="${d}${lab}"><b>${inner}<span>${d}</span></b></button>`;
   }
   for(let i=(off+n)%7;i&&i<7;i++)h+='<span></span>';
   $('#cGrid').innerHTML=h;
