@@ -397,7 +397,7 @@ function saveDay(){
   const k=S.day,row={user_id:uid,day:k,items:clone(S.items),kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
   save('day:'+k,()=>sb.from('days').upsert(row,{onConflict:'user_id,day'}));
 }
-function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:S.split,updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
+function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:S.seeded?{...S.split,seeded:1}:S.split,updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
 function saveSet(id,d){const row={user_id:uid,id,name:d.name,parts:d.parts,updated_at:now()};save('set:'+id,()=>sb.from('sets').upsert(row,{onConflict:'user_id,id'}))}
 function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
 function delRow(table,id){save(table+':'+id,()=>sb.from(table).delete().eq('id',id))}
@@ -969,7 +969,30 @@ async function loadAll(){
   S.split=d&&validSplit(d.split)?{p:num(d.split.p),f:num(d.split.f),c:num(d.split.c)}:{...DEF};
   S.products=sortBy((pr.data||[]).map(p=>({id:p.id,name:p.name,k:num(p.k),p:num(p.p),f:num(p.f),c:num(p.c)})));
   S.sets=sortBy((se.data||[]).map(s=>({id:s.id,name:s.name,parts:Array.isArray(s.parts)?s.parts:[]})));
+  S.seeded=!!(d&&d.split&&d.split.seeded);
   S.sReady=S.pReady=true;check();
+  if(!S.seeded)seedProducts();
+}
+// стартові продукти: додаються в акаунт один раз (далі їх можна змінювати й видаляти, як будь-які інші)
+const SEED=[
+  ['Яєчний білок варений',52,10.9,.2,.7],['Жовток',322,15.9,26.5,3.6],['Чорний хліб',245,6.6,1.2,50],
+  ['Гречка варена',110,4.2,1.1,21.3],['Куряче філе варене',165,31,3.6,0],['Огірок',15,.7,.1,3],
+  ['Салат та руккола',22,2,.4,2.5],['Банан (без шкірки)',89,1.1,.3,22.8],['Горіхи кеш\'ю та мигдаль',566,19.7,46.9,26.2],
+  ['Печена картопля',93,2.5,.1,21.2],['Печена свинина',248,26,16,0],['Макарони з твердих сортів (варені)',158,5.8,.9,30.9],
+  ['Шоколадка Millennium Choco Crunch Nuts',540,8.5,33,51],['Печиво Hit Nuts',500,6.5,25,61]
+];
+let seeding=false;
+async function seedProducts(){
+  if(seeding||!uid)return;seeding=true;
+  const have=new Set(S.products.map(p=>p.name.trim().toLowerCase()));
+  const add=SEED.map(([name,k,p,f,c],i)=>({id:'seed'+pad(i+1),name,k,p,f,c})).filter(x=>!have.has(x.name.toLowerCase())&&!S.products.some(p=>p.id===x.id));
+  if(add.length){
+    const {error}=await sb.from('products').upsert(add.map(x=>({user_id:uid,...x,updated_at:now()})),{onConflict:'user_id,id',ignoreDuplicates:true});
+    if(error){seeding=false;return}
+    S.products.push(...add);sortBy(S.products);render();
+  }
+  S.seeded=true;seeding=false;
+  if(S.kcal)saveSettings(); // новий акаунт: позначка збережеться разом із нормою після першого запуску
 }
 function startData(){
   S.sReady=S.pReady=S.dReady=false;
@@ -978,7 +1001,7 @@ function startData(){
   loadAll();subDay();
 }
 function resetState(){
-  Object.assign(S,{kcal:null,split:{...DEF},products:[],sets:[],items:[],dayNorm:null,sReady:false,pReady:false,dReady:false});
+  Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],dayNorm:null,sReady:false,pReady:false,dReady:false});
   S.open.clear();S.sel.clear();S.day=keyOf(new Date());
   while(stack.length)closeSheet(stack[stack.length-1]);
   $('#ob').hidden=true;note('');render();
