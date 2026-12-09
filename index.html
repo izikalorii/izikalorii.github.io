@@ -116,12 +116,16 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;width:100%}
 input:focus{border-color:var(--kc);outline:none}
 #q{flex:none;margin-bottom:4px}
-.cdots{display:flex;gap:14px;padding:4px 4px 8px;flex:none}
-.cdots button{width:26px;height:26px;border-radius:50%;background:var(--cl);flex:none;transition:transform .15s,box-shadow .15s,opacity .15s}
-.cdots button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--cl)}
-.cdots.dim button:not(.on){opacity:.35}
+.cdots{display:flex;justify-content:center;gap:2px;flex:none}
+.cdots button{width:36px;height:30px;display:grid;place-items:center;background:none;flex:none}
+.cdots button::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--cl);transition:box-shadow .15s,opacity .15s}
+.cdots button.on::before{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4px var(--cl)}
+.cdots.dim button:not(.on)::before{opacity:.35}
 .cdots[hidden]{display:none}
-.pitem .dot{margin-right:9px;vertical-align:1px}
+#cf{max-height:0;opacity:0;transform:translateY(-8px);overflow:hidden;margin-top:-4px;transition:max-height .25s ease,opacity .2s ease,transform .25s ease,margin .25s ease;pointer-events:none}
+#cf.show{max-height:34px;opacity:1;transform:none;margin:-2px 0 2px;pointer-events:auto}
+.pitem.cl{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pitem.cl .dot{flex:none}
 .btn{display:block;width:100%;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;flex:none}
 .btn.acc{background:var(--kc);color:#fff}
 .btn.ghost{background:var(--card);color:var(--ink)}
@@ -465,7 +469,7 @@ function renderPick(){
   $('#q').hidden=S.products.length<6;
   $('#plist').innerHTML=!S.products.length
     ?'<div class="empty">Список порожній.<br>Додай перший продукт — далі просто обиратимеш його тут.</div>'
-    :(list.length?list.map(p=>`<button class="pitem" data-id="${esc(p.id)}">${p.col?`<i class="dot" style="background:${COLS[p.col-1]}"></i>`:''}${esc(p.name)}</button>`).join(''):'<div class="empty">Нічого не знайдено.</div>')
+    :(list.length?list.map(p=>p.col?`<button class="pitem cl" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><i class="dot" style="background:${COLS[p.col-1]}"></i></button>`:`<button class="pitem" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join(''):'<div class="empty">Нічого не знайдено.</div>')
       +'<div class="hint">Утримуй назву, щоб змінити калорії й БЖУ продукту.</div>';
   $('#slist').innerHTML=!S.sets.length
     ?'<div class="empty">Наборів поки немає.<br>На головному екрані свайпни вліво картки, які їси разом, і натисни +.</div>'
@@ -646,7 +650,7 @@ $('#list').addEventListener('keydown',e=>{
   const sw=e.target.closest('.sw');
   if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOpen(sw.dataset.id,sw)}
 });
-$('#fab').addEventListener('click',()=>{$('#q').value='';renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
+$('#fab').addEventListener('click',()=>{$('#q').value='';S.cf=null;$('#cf').classList.remove('show');renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
 $('#prevDay').addEventListener('click',()=>slideDay(stepKey(-1)));
 $('#nextDay').addEventListener('click',()=>slideDay(stepKey(1)));
 /* дні: свайп по даті або шкалі — сусідній день; один дотик до дати — календар, подвійний — сьогодні */
@@ -734,6 +738,9 @@ $('#gDel').addEventListener('click',()=>{
 let P=null;
 // кольорові мітки продуктів: ті самі кольори, що й у ккал/БЖУ, плюс фіолетовий
 const COLS=['var(--kc)','var(--p)','var(--f)','var(--c)','var(--v)'];
+// кольори висуваються з-під поля пошуку, щойно на нього натиснеш
+$('#q').addEventListener('focus',()=>$('#cf').classList.add('show'));
+$('#q').addEventListener('pointerdown',()=>$('#cf').classList.add('show'));
 const dotsHTML=sel=>COLS.map((c,i)=>`<button type="button" data-c="${i+1}" class="${sel===i+1?'on':''}" style="--cl:${c}" aria-label="Колір ${i+1}" aria-pressed="${sel===i+1}"></button>`).join('');
 $('#cf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=+b.dataset.c;S.cf=S.cf===c?null:c;renderPick();$('#q').parentElement.scrollTop=0});
 $('#pCol').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!P)return;const c=+b.dataset.c;P.col=P.col===c?null:c;$('#pCol').innerHTML=dotsHTML(P.col)});
