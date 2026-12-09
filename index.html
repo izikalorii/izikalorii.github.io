@@ -88,6 +88,7 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .hint{text-align:center;font-size:13px;color:var(--mute);margin-top:14px}
 .fab{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:66px;height:66px;border-radius:50%;background:var(--kc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px -6px color-mix(in srgb,var(--kc) 70%,transparent);z-index:5;transition:transform .15s}
 .fab:active{transform:translateX(-50%) scale(.92)}
+
 #toast{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center}
 #veil{position:fixed;inset:0;background:#00000059;transition:opacity .25s}
 #hm{height:0;overflow:hidden}
@@ -223,7 +224,8 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму.</div>
 </div>
 
-<button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="mvbtn" id="mvPrev" aria-label="Перенести записи на попередній день"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>на вчора</span></button>
+ aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="toast" hidden></div>
 <div id="veil" hidden></div>
 
@@ -637,7 +639,21 @@ $('#list').addEventListener('keydown',e=>{
   const sw=e.target.closest('.sw');
   if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOpen(sw.dataset.id,sw)}
 });
-$('#fab').addEventListener('click',()=>{$('#q').value='';renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
+/* TEMP: перенести всі записи вибраного дня на попередній день */
+$('#mvPrev').addEventListener('click',async()=>{
+  if(!uid||!S.dReady)return;
+  if(!S.items.length){note('У цьому дні немає записів.');setTimeout(()=>note(''),2500);return}
+  const pk=stepKey(-1),pd=dateOf(pk).toLocaleDateString('uk-UA',{day:'numeric',month:'long'});
+  if(!confirm('Перенести всі записи ('+S.items.length+') на '+pd+'?'))return;
+  const {data,error}=await sb.from('days').select('items,norm').eq('day',pk).maybeSingle();
+  if(error)return writeErr(error);
+  const moved=clone(S.items);
+  S.items=[];saveDay();
+  S.day=pk;S.open.clear();S.sel.clear();
+  S.items=[...(data&&Array.isArray(data.items)?data.items:[]),...moved];
+  S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;S.dReady=true;
+  saveDay();render();
+});()=>{$('#q').value='';renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
 $('#prevDay').addEventListener('click',()=>slideDay(stepKey(-1)));
 $('#nextDay').addEventListener('click',()=>slideDay(stepKey(1)));
 /* дні: свайп по даті або шкалі — сусідній день; один дотик до дати — календар, подвійний — сьогодні */
@@ -872,7 +888,7 @@ $('#oIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#oOk').click()});
 $('#oOk').addEventListener('click',()=>{
   const v=Math.round(num($('#oIn').value));
   if(!(v>=500&&v<=10000)){$('#oErr').textContent='Введи число від 500 до 10 000';return}
-  S.kcal=v;S.split={...DEF};saveSettings();$('#ob').hidden=true;$('#fab').hidden=false;render();
+  S.kcal=v;S.split={...DEF};saveSettings();$('#ob').hidden=true;$('#fab').hidden=$('#mvPrev').hidden=false;render();
 });
 
 /* ---------- календар ---------- */
@@ -942,7 +958,7 @@ function check(){
   if(S.sReady&&S.pReady&&S.dReady){clearTimeout(loadTimer);if($('#note').dataset.load){note('');delete $('#note').dataset.load}}
   const need=!!uid&&S.sReady&&!S.kcal;
   if(need&&$('#ob').hidden)focusLater($('#oIn'));
-  $('#ob').hidden=!need;$('#fab').hidden=!uid||!S.kcal;
+  $('#ob').hidden=!need;$('#fab').hidden=$('#mvPrev').hidden=!uid||!S.kcal;
   render();
 }
 function loadFail(e){console.error(e);clearTimeout(loadTimer);note('Не вдалося завантажити дані. Перевір інтернет і онови сторінку.');S.sReady=S.pReady=S.dReady=true;render()}
@@ -1026,7 +1042,7 @@ function showAuth(mode){
   $('#aGoogleW').hidden=mode==='forgot'||mode==='newpass';
   $('#aPass').autocomplete=mode==='in'?'current-password':'new-password';
   $('#aErr').textContent='';$('#aMsg').hidden=true;$('#aForm').hidden=false;
-  $('#auth').hidden=false;$('#fab').hidden=true;
+  $('#auth').hidden=false;$('#fab').hidden=$('#mvPrev').hidden=true;
 }
 const authErr=e=>{
   const m=String(e&&e.message||'');
