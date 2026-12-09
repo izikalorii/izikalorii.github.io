@@ -23,7 +23,7 @@
    COLOUR white ground, near-black ink and card, coral calories, blue / amber / green for P / F / C
    TYPE Onest 800 for figures + Onest text
    LAYOUT one phone column up to 480px, centred; date bar, meter, list, floating plus */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#4c6fff;--f:#ffb21e;--c:#1fb184;--bad:#ff3b30}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#4c6fff;--f:#ffb21e;--c:#1fb184;--v:#9b5cff;--bad:#ff3b30}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -116,6 +116,12 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;width:100%}
 input:focus{border-color:var(--kc);outline:none}
 #q{flex:none;margin-bottom:4px}
+.cdots{display:flex;gap:14px;padding:4px 4px 8px;flex:none}
+.cdots button{width:26px;height:26px;border-radius:50%;background:var(--cl);flex:none;transition:transform .15s,box-shadow .15s,opacity .15s}
+.cdots button.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--cl)}
+.cdots.dim button:not(.on){opacity:.35}
+.cdots[hidden]{display:none}
+.pitem .dot{margin-right:9px;vertical-align:1px}
 .btn{display:block;width:100%;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;flex:none}
 .btn.acc{background:var(--kc);color:#fff}
 .btn.ghost{background:var(--card);color:var(--ink)}
@@ -232,7 +238,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="sh"><h3>Що з'їдено?</h3><button class="x" data-close="pick" aria-label="Закрити">×</button></div>
   <div class="seg"><button data-tab="0" class="on">Продукти</button><button data-tab="1">Набори</button></div>
   <div class="pager" id="pager">
-    <div class="pg"><input id="q" type="search" placeholder="Пошук продукту" autocomplete="off"><div id="plist" style="display:contents"></div></div>
+    <div class="pg"><input id="q" type="search" placeholder="Пошук продукту" autocomplete="off"><div class="cdots" id="cf" role="group" aria-label="Колір: продукти з ним піднімаються вгору"></div><div id="plist" style="display:contents"></div></div>
     <div class="pg"><div id="slist" style="display:contents"></div></div>
   </div>
   <button class="btn ghost" id="newProd" style="margin-top:10px">+ Додати продукт</button>
@@ -251,6 +257,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="sh"><h3 id="pT">Новий продукт</h3><button class="x" data-close="prod" aria-label="Закрити">×</button></div>
   <div class="scr">
     <div class="f"><label for="pName">Назва</label><input id="pName" autocomplete="off" placeholder="Наприклад, гречка варена"></div>
+    <div class="f"><label>Колір</label><div class="cdots" id="pCol" role="group" aria-label="Колір продукту"></div></div>
     <div class="tip" style="margin:4px 2px 10px">На 100 грамів:</div>
     <div class="grid4">
       <div class="f"><label for="pK">Калорії, ккал</label><input id="pK" inputmode="decimal" autocomplete="off"></div>
@@ -399,7 +406,7 @@ function saveDay(){
 }
 function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:S.seeded?{...S.split,seeded:1}:S.split,updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
 function saveSet(id,d){const row={user_id:uid,id,name:d.name,parts:d.parts,updated_at:now()};save('set:'+id,()=>sb.from('sets').upsert(row,{onConflict:'user_id,id'}))}
-function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
+function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,col:d.col||null,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
 function delRow(table,id){save(table+':'+id,()=>sb.from(table).delete().eq('id',id))}
 
 /* ---------- розрахунки ---------- */
@@ -452,11 +459,13 @@ function renderList(){
 }
 function renderPick(){
   const q=$('#q').value.trim().toLowerCase();
-  const list=S.products.filter(p=>!q||String(p.name).toLowerCase().includes(q));
+  let list=S.products.filter(p=>!q||String(p.name).toLowerCase().includes(q));
+  if(S.cf)list=[...list.filter(p=>p.col===S.cf),...list.filter(p=>p.col!==S.cf)];
+  $('#cf').innerHTML=dotsHTML(S.cf);$('#cf').classList.toggle('dim',!!S.cf);$('#cf').hidden=!S.products.length;
   $('#q').hidden=S.products.length<6;
   $('#plist').innerHTML=!S.products.length
     ?'<div class="empty">Список порожній.<br>Додай перший продукт — далі просто обиратимеш його тут.</div>'
-    :(list.length?list.map(p=>`<button class="pitem" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join(''):'<div class="empty">Нічого не знайдено.</div>')
+    :(list.length?list.map(p=>`<button class="pitem" data-id="${esc(p.id)}">${p.col?`<i class="dot" style="background:${COLS[p.col-1]}"></i>`:''}${esc(p.name)}</button>`).join(''):'<div class="empty">Нічого не знайдено.</div>')
       +'<div class="hint">Утримуй назву, щоб змінити калорії й БЖУ продукту.</div>';
   $('#slist').innerHTML=!S.sets.length
     ?'<div class="empty">Наборів поки немає.<br>На головному екрані свайпни вліво картки, які їси разом, і натисни +.</div>'
@@ -723,11 +732,16 @@ $('#gDel').addEventListener('click',()=>{
 
 /* ---------- продукт ---------- */
 let P=null;
+// кольорові мітки продуктів: ті самі кольори, що й у ккал/БЖУ, плюс фіолетовий
+const COLS=['var(--kc)','var(--p)','var(--f)','var(--c)','var(--v)'];
+const dotsHTML=sel=>COLS.map((c,i)=>`<button type="button" data-c="${i+1}" class="${sel===i+1?'on':''}" style="--cl:${c}" aria-label="Колір ${i+1}" aria-pressed="${sel===i+1}"></button>`).join('');
+$('#cf').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=+b.dataset.c;S.cf=S.cf===c?null:c;renderPick();$('#q').parentElement.scrollTop=0});
+$('#pCol').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!P)return;const c=+b.dataset.c;P.col=P.col===c?null:c;$('#pCol').innerHTML=dotsHTML(P.col)});
 const PF=[['pK','k'],['pP','p'],['pF','f'],['pC','c']];
 function openProd(id){
   const p=id?S.products.find(x=>x.id===id):null;
   if(id&&!p)return;
-  P={id};
+  P={id,col:p&&p.col||null};$('#pCol').innerHTML=dotsHTML(P.col);
   $('#pT').textContent=p?'Редагувати продукт':'Новий продукт';
   $('#pName').value=p?p.name:'';
   PF.forEach(([el,k])=>$('#'+el).value=p?String(n0(p[k])).replace('.',','):'');
@@ -744,16 +758,16 @@ $('#pSave').addEventListener('click',()=>{
     d[k]=Math.round(v*10)/10;
   }
   if(P.id){
-    const id=P.id,i=S.products.findIndex(x=>x.id===id);if(i>=0)S.products[i]={...d,id};
+    const id=P.id,i=S.products.findIndex(x=>x.id===id);if(i>=0)S.products[i]={...d,id,col:P.col};
     const upd=x=>{if(x.pid===id){Object.assign(x,d);return true}return false};
     let ch=false;
     for(const it of S.items){if(it.type==='set'){for(const x of it.parts||[])if(upd(x))ch=true}else if(upd(it))ch=true}
     if(ch)saveDay();
     for(const s of S.sets){let c2=false;for(const x of s.parts||[])if(upd(x))c2=true;if(c2)saveSet(s.id,{name:s.name,parts:clone(s.parts)})}
-    saveProd(id,d);
+    saveProd(id,{...d,col:P.col});
   }else{
-    const id=rid();S.products.push({...d,id});sortBy(S.products);
-    saveProd(id,d);
+    const id=rid();S.products.push({...d,id,col:P.col});sortBy(S.products);
+    saveProd(id,{...d,col:P.col});
   }
   closeSheet('prod');render();
 });
@@ -960,14 +974,14 @@ async function subDay(){
 async function loadAll(){
   const [st,pr,se]=await Promise.all([
     sb.from('settings').select('kcal,split').maybeSingle(),
-    sb.from('products').select('id,name,k,p,f,c'),
+    sb.from('products').select('id,name,k,p,f,c,col'),
     sb.from('sets').select('id,name,parts')
   ]);
   const err=st.error||pr.error||se.error;if(err)return loadFail(err);
   const d=st.data;
   S.kcal=d&&num(d.kcal)>0?num(d.kcal):null;
   S.split=d&&validSplit(d.split)?{p:num(d.split.p),f:num(d.split.f),c:num(d.split.c)}:{...DEF};
-  S.products=sortBy((pr.data||[]).map(p=>({id:p.id,name:p.name,k:num(p.k),p:num(p.p),f:num(p.f),c:num(p.c)})));
+  S.products=sortBy((pr.data||[]).map(p=>({id:p.id,name:p.name,k:num(p.k),p:num(p.p),f:num(p.f),c:num(p.c),col:num(p.col)>=1&&num(p.col)<=5?num(p.col):null})));
   S.sets=sortBy((se.data||[]).map(s=>({id:s.id,name:s.name,parts:Array.isArray(s.parts)?s.parts:[]})));
   S.seeded=!!(d&&d.split&&d.split.seeded);
   S.sReady=S.pReady=true;check();
@@ -1084,7 +1098,7 @@ $('#acOut').addEventListener('click',async()=>{await sb.auth.signOut()});
 $('#acExport').addEventListener('click',async()=>{
   const b=$('#acExport');b.disabled=true;
   try{
-    const [st,pr,se,dy]=await Promise.all([sb.from('settings').select('kcal,split').maybeSingle(),sb.from('products').select('id,name,k,p,f,c'),sb.from('sets').select('id,name,parts'),sb.from('days').select('day,items,kcal,norm').order('day')]);
+    const [st,pr,se,dy]=await Promise.all([sb.from('settings').select('kcal,split').maybeSingle(),sb.from('products').select('id,name,k,p,f,c,col'),sb.from('sets').select('id,name,parts'),sb.from('days').select('day,items,kcal,norm').order('day')]);
     const err=st.error||pr.error||se.error||dy.error;if(err)throw err;
     const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),settings:st.data,products:pr.data,sets:se.data,days:dy.data},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`izikalorii-${keyOf(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
