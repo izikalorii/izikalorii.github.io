@@ -246,6 +246,20 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .litem>span{flex:none;font-size:14px;font-weight:700;color:var(--cl,var(--mute))}
 .litem.inpl{box-shadow:inset 0 0 0 1.5px var(--line);opacity:.6}
 .fab{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* звіт з календаря: утримуй число */
+.cg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cd.rg{background:color-mix(in srgb,var(--kc) 14%,transparent)}
+.cd.rs{border-top-left-radius:22px;border-bottom-left-radius:22px}
+.cd.re{border-top-right-radius:22px;border-bottom-right-radius:22px}
+.cd.rh b{box-shadow:0 0 0 2px var(--kc)}
+.xp{margin-top:14px;display:flex;flex-direction:column;gap:10px;flex:none;animation:xin .25s ease}
+@keyframes xin{from{opacity:0;transform:translateY(10px)}}
+.xh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:36px}
+.xh button{color:var(--mute);font-weight:600;font-size:14px;min-height:36px;padding:0 4px;flex:none}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:14px;padding:4px}
+.seg3 button{height:40px;border-radius:11px;font-weight:600;color:var(--mute)}
+.seg3 button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.xtip{font-size:13px;color:var(--mute);line-height:1.4}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -371,6 +385,13 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="wk"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
   <div class="cw" id="cWrap"><div class="cg" id="cGrid"></div></div>
   <div class="btns"><button class="btn ghost small" id="cToday">Сьогодні</button></div>
+  <div class="xp" id="xp" hidden>
+    <div class="xh"><span id="xL"></span><button id="xX">Скасувати</button></div>
+    <div class="seg3"><button data-x="w">Тиждень</button><button data-x="m">Місяць</button><button data-x="a">Всі дані</button></div>
+    <div class="xtip" id="xTip">Або натисни інше число — вибереш свій період.</div>
+    <button class="btn acc" id="xGo" hidden>Завантажити</button>
+  </div>
+  <div class="xtip" id="cTip" style="margin-top:10px;text-align:center">Утримуй число, щоб завантажити звіт за період.</div>
 </div>
 
 <div id="auth" hidden>
@@ -1017,7 +1038,7 @@ $('#oOk').addEventListener('click',()=>{
 /* ---------- календар ---------- */
 let CM=null;
 async function openCal(){
-  const d=dateOf(S.day);CM={y:d.getFullYear(),m:d.getMonth(),data:{}};
+  const d=dateOf(S.day);CM={y:d.getFullYear(),m:d.getMonth(),data:{}};X=null;xUI();
   renderCal();openSheet('cal');
   try{
     const {data,error}=await sb.from('days').select('day,kcal,norm').order('day',{ascending:false}).limit(1000);
@@ -1042,12 +1063,122 @@ function renderCal(){
     }
     else{const x=info(k);if(x&&x.kcal>=100){const nm=x.norm||S.kcal;if(nm){const df=Math.abs(x.kcal-nm);cls+=df<=200?' g':df<=600?' y':' r'}lab=`, ${fmt(x.kcal)} ккал`}}
     if(k===S.day)cls+=' sel';
+    if(X){if(X.chosen&&k>=X.a&&k<=X.b)cls+=' rg'+(k===X.a?' rs':'')+(k===X.b?' re':'');if(k===X.h)cls+=' rh'}
     h+=`<button class="${cls}" data-k="${k}" aria-label="${d}${lab}"><b>${inner}<span>${d}</span></b></button>`;
   }
   for(let i=(off+n)%7;i&&i<7;i++)h+='<span></span>';
   $('#cGrid').innerHTML=h;
 }
-$('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||b.disabled)return;goDay(b.dataset.k)});
+$('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||b.disabled)return;if(lpSup){lpSup=false;return}if(X){xSet(X.h,b.dataset.k,null);return}goDay(b.dataset.k)});
+/* ---------- звіт за період (PDF): утримуй число в календарі ---------- */
+let X=null,lpSup=false; // X: {h: утримане число, a..b: період, chosen, mode}
+const dLong=k=>dateOf(k).toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'}).replace(/\s*р\.?$/,'');
+function rangeText(a,b){if(a===b)return dLong(a);const A=dateOf(a),B=dateOf(b),n=Math.round((B-A)/864e5)+1;const s=A.getFullYear()!==B.getFullYear()?dLong(a):A.getMonth()!==B.getMonth()?A.toLocaleDateString('uk-UA',{day:'numeric',month:'long'}):String(A.getDate());return `${s} – ${dLong(b)} · ${n} ${pl(n,'день','дні','днів')}`}
+function xUI(){
+  const on=!!X;$('#xp').hidden=!on;$('#cToday').parentElement.hidden=on;$('#cTip').hidden=on;
+  if(!on)return;
+  $('#xL').textContent=X.chosen?rangeText(X.a,X.b):'Обери період';
+  $('#xp').querySelectorAll('[data-x]').forEach(b=>b.classList.toggle('on',X.mode===b.dataset.x));
+  $('#xGo').hidden=!X.chosen;
+}
+function startExport(k){X={h:k,a:k,b:k,chosen:false,mode:null};renderCal();xUI()}
+function xSet(a,b,mode){X.a=a<b?a:b;X.b=a<b?b:a;X.chosen=true;X.mode=mode||null;renderCal();xUI()}
+$('#xX').addEventListener('click',()=>{X=null;renderCal();xUI()});
+$('#xp').querySelector('.seg3').addEventListener('click',e=>{
+  const b=e.target.closest('[data-x]');if(!b||!X)return;const d=dateOf(X.h),m=b.dataset.x;
+  if(m==='w'){const s=new Date(d);s.setDate(d.getDate()-(d.getDay()+6)%7);const t=new Date(s);t.setDate(s.getDate()+6);xSet(keyOf(s),keyOf(t),'w')}
+  else if(m==='m')xSet(keyOf(new Date(d.getFullYear(),d.getMonth(),1)),keyOf(new Date(d.getFullYear(),d.getMonth()+1,0)),'m');
+  else{
+    const ks=Object.keys(CM.data).filter(k=>CM.data[k].kcal>0);if(S.items.length)ks.push(S.day);
+    if(!ks.length){toast('Записів ще немає');return}
+    ks.sort();xSet(ks[0],ks[ks.length-1],'a');
+  }
+});
+{ // утримання числа
+  const g=$('#cGrid');let t=null,p0=null;
+  g.addEventListener('pointerdown',e=>{if(e.button>0)return;const b=e.target.closest('.cd');if(!b)return;lpSup=false;p0={x:e.clientX,y:e.clientY};clearTimeout(t);t=setTimeout(()=>{lpSup=true;vib();startExport(b.dataset.k)},480)});
+  g.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>10)clearTimeout(t)});
+  ['pointerup','pointercancel'].forEach(ev=>g.addEventListener(ev,()=>{clearTimeout(t);p0=null}));
+  g.addEventListener('contextmenu',e=>e.preventDefault());
+}
+let pdfLib=null;
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const ab2b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+async function pdfReady(){
+  if(pdfLib)return pdfLib;
+  const fonts=Promise.all(['fonts/PTSans-Regular.ttf','fonts/PTSans-Bold.ttf'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error('font');return r.arrayBuffer()})));
+  if(!window.jspdf)await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+  if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+  const [r,b]=await fonts;pdfLib={r:ab2b64(r),b:ab2b64(b)};return pdfLib;
+}
+function makePDF(F,days,a,b){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+  doc.addFileToVFS('PTSans-Regular.ttf',F.r);doc.addFont('PTSans-Regular.ttf','PT','normal');
+  doc.addFileToVFS('PTSans-Bold.ttf',F.b);doc.addFont('PTSans-Bold.ttf','PT','bold');
+  const W=210,M=16,sp=s=>String(s).replace(/[  ]/g,' '),F0=n=>sp(fmt(n)),F1=n=>sp(f1(n));
+  const ink=[18,18,20],mute=[107,107,116],card=[243,243,246];
+  doc.setFont('PT','bold');doc.setFontSize(26);doc.setTextColor(255,90,54);doc.text('IziKalorii',M,24);
+  doc.setFontSize(14);doc.setTextColor(...ink);doc.text('Щоденник харчування',M,33);
+  doc.setFont('PT','normal');doc.setFontSize(11);doc.setTextColor(...mute);
+  doc.text(sp(a===b?'за '+dLong(a):'з '+dLong(a)+' по '+dLong(b)),M,40);
+  const N=Math.round((dateOf(b)-dateOf(a))/864e5)+1,n=days.length,sum={k:0,p:0,f:0,c:0};
+  for(const d of days){const t=sumOf(d.items,val);for(const k in sum)sum[k]+=t[k]}
+  const nm=S.kcal||0,mm=macros(nm);
+  let y=50;
+  doc.setFillColor(...card);doc.roundedRect(M,y-5.5,W-2*M,n?21:9,3,3,'F');
+  doc.setTextColor(...ink);doc.setFontSize(10.5);
+  doc.text(`Днів із записами: ${n} з ${N}`,M+4,y);
+  if(n){
+    doc.text(sp(`Середнє за день: ${F0(sum.k/n)} ккал · Б ${F1(sum.p/n)} г · Ж ${F1(sum.f/n)} г · В ${F1(sum.c/n)} г`),M+4,y+6);
+    doc.setTextColor(...mute);doc.text(sp(`Денна норма зараз: ${F0(nm)} ккал · Б ${F0(mm.p)} г · Ж ${F0(mm.f)} г · В ${F0(mm.c)} г`),M+4,y+12);
+  }
+  y+=n?28:14;
+  if(!n){doc.setTextColor(...mute);doc.text('За цей період записів немає.',M,y)}
+  for(const d of days){
+    const t=sumOf(d.items,val),norm=num(d.norm)||nm;
+    if(y>255){doc.addPage();y=20}
+    const wd=cap(dateOf(d.day).toLocaleDateString('uk-UA',{weekday:'long'}));
+    doc.setFont('PT','bold');doc.setFontSize(13);doc.setTextColor(...ink);doc.text(sp(wd+', '+dLong(d.day)),M,y);
+    doc.setFont('PT','normal');doc.setFontSize(10.5);doc.setTextColor(...mute);doc.text(sp(`${F0(t.k)} з ${F0(norm)} ккал`),W-M,y,{align:'right'});
+    const body=[];
+    for(const it of d.items){
+      if(it.type==='set'){
+        body.push([{content:it.name,styles:{fontStyle:'bold'}},F1(grams(it)),F0(val(it,'k')),F1(val(it,'p')),F1(val(it,'f')),F1(val(it,'c'))].map(c=>typeof c==='string'?{content:c,styles:{fontStyle:'bold'}}:c));
+        for(const x of it.parts||[])body.push(['    '+x.name,F1(n0(x.g)),F0(partVal(x,'k')),F1(partVal(x,'p')),F1(partVal(x,'f')),F1(partVal(x,'c'))]);
+      }else body.push([it.name,F1(n0(it.g)),F0(val(it,'k')),F1(val(it,'p')),F1(val(it,'f')),F1(val(it,'c'))]);
+    }
+    doc.autoTable({
+      startY:y+3,margin:{left:M,right:M},theme:'plain',rowPageBreak:'avoid',
+      head:[['Продукт','г','ккал','Б','Ж','В']],body,foot:[['Разом за день','',F0(t.k),F1(t.p),F1(t.f),F1(t.c)]],
+      styles:{font:'PT',fontSize:10,textColor:ink,cellPadding:{top:1.7,bottom:1.7,left:2.5,right:2.5}},
+      headStyles:{font:'PT',fontStyle:'bold',fontSize:9,textColor:mute,fillColor:card},
+      footStyles:{font:'PT',fontStyle:'bold',textColor:ink,fillColor:card},
+      columnStyles:{1:{cellWidth:17},2:{cellWidth:18},3:{cellWidth:16},4:{cellWidth:16},5:{cellWidth:16}},
+      didParseCell:c=>{if(c.column.index>0)c.cell.styles.halign='right'},
+      didDrawCell:c=>{if(c.section==='body'&&c.column.index===0){doc.setDrawColor(228,228,233);doc.setLineWidth(.2);doc.line(M,c.cell.y+c.cell.height,W-M,c.cell.y+c.cell.height)}}
+    });
+    y=doc.lastAutoTable.finalY+12;
+  }
+  const P=doc.getNumberOfPages();
+  for(let i=1;i<=P;i++){doc.setPage(i);doc.setFont('PT','normal');doc.setFontSize(8.5);doc.setTextColor(...mute);doc.text(`IziKalorii · ${i} / ${P}`,W/2,289,{align:'center'})}
+  return doc;
+}
+$('#xGo').addEventListener('click',async()=>{
+  if(!X||!X.chosen||!uid)return;
+  const btn=$('#xGo'),{a,b}=X;btn.disabled=true;btn.textContent='Готую файл…';
+  try{
+    const F=await pdfReady();
+    const {data,error}=await sb.from('days').select('day,items,kcal,norm').gte('day',a).lte('day',b).order('day');
+    if(error)throw error;
+    const days=(data||[]).map(d=>d.day===S.day?{...d,items:clone(S.items),norm:S.dayNorm||d.norm}:d).filter(d=>Array.isArray(d.items)&&d.items.length);
+    if(S.day>=a&&S.day<=b&&S.items.length&&!days.some(d=>d.day===S.day)){days.push({day:S.day,items:clone(S.items),norm:S.dayNorm});days.sort((x,y)=>x.day<y.day?-1:1)}
+    const blob=makePDF(F,days,a,b).output('blob');
+    const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=`izikalorii-${a}${a!==b?'_'+b:''}.pdf`;document.body.appendChild(el);el.click();el.remove();
+    setTimeout(()=>URL.revokeObjectURL(el.href),10000);
+  }catch(e){console.error(e);toast('Не вдалося створити файл. Перевір інтернет.')}
+  btn.disabled=false;btn.textContent='Завантажити';
+});
+
 function monthGo(dir){
   if(dir>0&&$('#cNext').disabled)return;
   CM.m+=dir;if(CM.m<0){CM.m=11;CM.y--}if(CM.m>11){CM.m=0;CM.y++}
