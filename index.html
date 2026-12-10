@@ -252,6 +252,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .cd.rs{border-top-left-radius:22px;border-bottom-left-radius:22px}
 .cd.re{border-top-right-radius:22px;border-bottom-right-radius:22px}
 .cd.rh b{box-shadow:0 0 0 2px var(--kc)}
+.cw.xsel{touch-action:none}
 .xp{margin-top:14px;display:flex;flex-direction:column;gap:10px;flex:none;animation:xin .25s ease}
 @keyframes xin{from{opacity:0;transform:translateY(10px)}}
 .xh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:36px}
@@ -388,7 +389,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="xp" id="xp" hidden>
     <div class="xh"><span id="xL"></span><button id="xX">Скасувати</button></div>
     <div class="seg3"><button data-x="w">Тиждень</button><button data-x="m">Місяць</button><button data-x="a">Всі дані</button></div>
-    <div class="xtip" id="xTip">Або натисни інше число — вибереш свій період.</div>
+    <div class="xtip" id="xTip">Або натисни чи проведи пальцем по днях — вибереш свій період. Швидкий свайп убік — інший місяць.</div>
     <button class="btn acc" id="xGo" hidden>Завантажити</button>
   </div>
   <div class="xtip" id="cTip" style="margin-top:10px;text-align:center">Утримуй число, щоб завантажити звіт за період.</div>
@@ -579,10 +580,11 @@ const focusLater=el=>setTimeout(()=>el.focus(),60);
 function sheetDrag(sh){
   const veil=$('#veil');let s=null;
   const scrollParent=t=>{for(let el=t;el&&el!==sh;el=el.parentElement){if(/(auto|scroll)/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1)return el}return null};
-  const start=(x,y,target)=>{if(target.closest('input,textarea,.wheel'))return;s={x,y,sp:scrollParent(target),m:null,last:y,t:performance.now(),v:0,d:0}};
+  const start=(x,y,target)=>{if(target.closest('input,textarea,.wheel,.cw.xsel'))return;s={x,y,tg:target,sp:scrollParent(target),m:null,last:y,t:performance.now(),v:0,d:0}};
   const move=(x,y)=>{
     const dx=x-s.x,dy=y-s.y;
     if(!s.m){
+      if(X&&s.tg.closest&&s.tg.closest('.cw'))return false; // у режимі звіту палець по календарю виділяє дні, а не тягне шторку
       if(Math.hypot(dx,dy)<6)return false;
       if(dy>0&&Math.abs(dy)>Math.abs(dx)*1.2&&(!s.sp||s.sp.scrollTop<=0)){s.m='drag';sh.classList.add('drag');veil.style.transition='none'}
       else{s.m='no';return false}
@@ -1074,8 +1076,16 @@ $('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||
 let X=null,lpSup=false; // X: {h: утримане число, a..b: період, chosen, mode}
 const dLong=k=>dateOf(k).toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'}).replace(/\s*р\.?$/,'');
 function rangeText(a,b){if(a===b)return dLong(a);const A=dateOf(a),B=dateOf(b),n=Math.round((B-A)/864e5)+1;const s=A.getFullYear()!==B.getFullYear()?dLong(a):A.getMonth()!==B.getMonth()?A.toLocaleDateString('uk-UA',{day:'numeric',month:'long'}):String(A.getDate());return `${s} – ${dLong(b)} · ${n} ${pl(n,'день','дні','днів')}`}
+function sheetH(sh,h0){
+  const h1=sh.offsetHeight;if(!h0||Math.abs(h1-h0)<2)return;
+  sh.style.transition='none';sh.style.height=h0+'px';sh.style.overflow='hidden';void sh.offsetHeight;
+  sh.style.transition='height .42s cubic-bezier(.22,1,.36,1)';sh.style.height=h1+'px';
+  clearTimeout(sh._ht);sh._ht=setTimeout(()=>{sh.style.height='';sh.style.overflow='';sh.style.transition=''},460);
+}
 function xUI(){
-  const on=!!X;$('#xp').hidden=!on;$('#cToday').parentElement.hidden=on;$('#cTip').hidden=on;
+  const on=!!X,sh=$('#cal'),h0=sh.hidden?0:sh.offsetHeight,was=!$('#xp').hidden;
+  $('#xp').hidden=!on;$('#cToday').parentElement.hidden=on;$('#cTip').hidden=on;$('#cWrap').classList.toggle('xsel',on);
+  if(was!==on)sheetH(sh,h0);
   if(!on)return;
   $('#xL').textContent=X.chosen?rangeText(X.a,X.b):'Обери період';
   $('#xp').querySelectorAll('[data-x]').forEach(b=>b.classList.toggle('on',X.mode===b.dataset.x));
@@ -1086,8 +1096,8 @@ function xSet(a,b,mode){X.a=a<b?a:b;X.b=a<b?b:a;X.chosen=true;X.mode=mode||null;
 $('#xX').addEventListener('click',()=>{X=null;renderCal();xUI()});
 $('#xp').querySelector('.seg3').addEventListener('click',e=>{
   const b=e.target.closest('[data-x]');if(!b||!X)return;const d=dateOf(X.h),m=b.dataset.x;
-  if(m==='w'){const s=new Date(d);s.setDate(d.getDate()-(d.getDay()+6)%7);const t=new Date(s);t.setDate(s.getDate()+6);xSet(keyOf(s),keyOf(t),'w')}
-  else if(m==='m')xSet(keyOf(new Date(d.getFullYear(),d.getMonth(),1)),keyOf(new Date(d.getFullYear(),d.getMonth()+1,0)),'m');
+  if(m==='w'){const s=new Date(d);s.setDate(d.getDate()-6);xSet(keyOf(s),X.h,'w')}
+  else if(m==='m')xSet(keyOf(new Date(CM.y,CM.m,1)),keyOf(new Date(CM.y,CM.m+1,0)),'m');
   else{
     const ks=Object.keys(CM.data).filter(k=>CM.data[k].kcal>0);if(S.items.length)ks.push(S.day);
     if(!ks.length){toast('Записів ще немає');return}
@@ -1182,7 +1192,7 @@ $('#xGo').addEventListener('click',async()=>{
 function monthGo(dir){
   if(dir>0&&$('#cNext').disabled)return;
   CM.m+=dir;if(CM.m<0){CM.m=11;CM.y--}if(CM.m>11){CM.m=0;CM.y++}
-  const g=$('#cGrid');g.style.transition='none';renderCal();
+  const g=$('#cGrid'),sh=$('#cal'),h0=sh.offsetHeight;g.style.transition='none';renderCal();sheetH(sh,h0);
   g.style.transform=`translateX(${dir*70}px)`;g.style.opacity='0';void g.offsetWidth;
   g.style.transition='';g.style.transform='';g.style.opacity='';
 }
@@ -1191,11 +1201,18 @@ $('#cNext').addEventListener('click',()=>monthGo(1));
 { // свайп місяців
   const w=$('#cWrap'),g=$('#cGrid');let s=null,sup=false;
   const back=()=>{g.style.transition='';g.style.transform='';g.style.opacity=''};
-  w.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,m:null,id:e.pointerId};sup=false});
+  w.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,m:null,id:e.pointerId,t:performance.now()};sup=false});
+  w.addEventListener('touchmove',e=>{if(X)e.preventDefault()},{passive:false});
   w.addEventListener('pointermove',e=>{
     if(!s||e.pointerId!==s.id)return;
     const dx=e.clientX-s.x,dy=e.clientY-s.y;
-    if(!s.m){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){s.m='h';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>10)s.m='v'}
+    if(!s.m&&Math.hypot(dx,dy)>10){
+      // у режимі звіту: повільно веде пальцем — виділяє дні; швидкий свайп убік — інший місяць
+      if(X&&(performance.now()-s.t>200||Math.abs(dy)>=Math.abs(dx))){s.m='sel';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}
+      else if(Math.abs(dx)>Math.abs(dy)){s.m='h';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}
+      else s.m='v';
+    }
+    if(s.m==='sel'){const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest&&el.closest('.cd');if(X&&c&&c.dataset.k&&c.dataset.k!==X.lastK){X.lastK=c.dataset.k;xSet(X.h,c.dataset.k,null)}return}
     if(s.m==='h'){const lim=dx<0&&$('#cNext').disabled?dx/4:dx;g.style.transition='none';g.style.transform=`translateX(${lim}px)`;g.style.opacity=String(1-Math.min(.6,Math.abs(lim)/400))}
   });
   w.addEventListener('pointerup',e=>{
