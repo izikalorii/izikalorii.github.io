@@ -252,7 +252,6 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .cd.rs{border-top-left-radius:22px;border-bottom-left-radius:22px}
 .cd.re{border-top-right-radius:22px;border-bottom-right-radius:22px}
 .cd.rh b{box-shadow:0 0 0 2px var(--kc)}
-.cw.xsel{touch-action:none}
 .xp{margin-top:14px;display:flex;flex-direction:column;gap:10px;flex:none;animation:xin .25s ease}
 @keyframes xin{from{opacity:0;transform:translateY(10px)}}
 .xh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:15px;min-height:36px}
@@ -389,7 +388,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="xp" id="xp" hidden>
     <div class="xh"><span id="xL"></span><button id="xX">Скасувати</button></div>
     <div class="seg3"><button data-x="w">Тиждень</button><button data-x="m">Місяць</button><button data-x="a">Всі дані</button></div>
-    <div class="xtip" id="xTip">Або натисни чи проведи пальцем по днях — вибереш свій період. Швидкий свайп убік — інший місяць.</div>
+    <div class="xtip" id="xTip">Або натискай числа — вибереш свій період.</div>
     <button class="btn acc" id="xGo" hidden>Завантажити</button>
   </div>
   <div class="xtip" id="cTip" style="margin-top:10px;text-align:center">Утримуй число, щоб завантажити звіт за період.</div>
@@ -580,11 +579,10 @@ const focusLater=el=>setTimeout(()=>el.focus(),60);
 function sheetDrag(sh){
   const veil=$('#veil');let s=null;
   const scrollParent=t=>{for(let el=t;el&&el!==sh;el=el.parentElement){if(/(auto|scroll)/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1)return el}return null};
-  const start=(x,y,target)=>{if(target.closest('input,textarea,.wheel,.cw.xsel'))return;s={x,y,tg:target,sp:scrollParent(target),m:null,last:y,t:performance.now(),v:0,d:0}};
+  const start=(x,y,target)=>{if(target.closest('input,textarea,.wheel'))return;s={x,y,tg:target,sp:scrollParent(target),m:null,last:y,t:performance.now(),v:0,d:0}};
   const move=(x,y)=>{
     const dx=x-s.x,dy=y-s.y;
     if(!s.m){
-      if(X&&s.tg.closest&&s.tg.closest('.cw'))return false; // у режимі звіту палець по календарю виділяє дні, а не тягне шторку
       if(Math.hypot(dx,dy)<6)return false;
       if(dy>0&&Math.abs(dy)>Math.abs(dx)*1.2&&(!s.sp||s.sp.scrollTop<=0)){s.m='drag';sh.classList.add('drag');veil.style.transition='none'}
       else{s.m='no';return false}
@@ -1071,7 +1069,7 @@ function renderCal(){
   for(let i=(off+n)%7;i&&i<7;i++)h+='<span></span>';
   $('#cGrid').innerHTML=h;
 }
-$('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||b.disabled)return;if(lpSup){lpSup=false;return}if(X){xSet(X.h,b.dataset.k,null);return}goDay(b.dataset.k)});
+$('#cGrid').addEventListener('click',e=>{const b=e.target.closest('.cd');if(!b||b.disabled)return;if(lpSup){lpSup=false;return}if(X){xTap(b.dataset.k);return}goDay(b.dataset.k)});
 /* ---------- звіт за період (PDF): утримуй число в календарі ---------- */
 let X=null,lpSup=false; // X: {h: утримане число, a..b: період, chosen, mode}
 const dLong=k=>dateOf(k).toLocaleDateString('uk-UA',{day:'numeric',month:'long',year:'numeric'}).replace(/\s*р\.?$/,'');
@@ -1084,12 +1082,21 @@ function sheetH(sh,h0){
 }
 function xUI(){
   const on=!!X,sh=$('#cal'),h0=sh.hidden?0:sh.offsetHeight,was=!$('#xp').hidden;
-  $('#xp').hidden=!on;$('#cToday').parentElement.hidden=on;$('#cTip').hidden=on;$('#cWrap').classList.toggle('xsel',on);
+  $('#xp').hidden=!on;$('#cToday').parentElement.hidden=on;$('#cTip').hidden=on;
   if(was!==on)sheetH(sh,h0);
   if(!on)return;
   $('#xL').textContent=X.chosen?rangeText(X.a,X.b):'Обери період';
   $('#xp').querySelectorAll('[data-x]').forEach(b=>b.classList.toggle('on',X.mode===b.dataset.x));
   $('#xGo').hidden=!X.chosen;
+}
+// дотик у режимі звіту: число поза періодом — розширює його; всередині — підрізає з боку від утриманого числа
+function xTap(k){
+  if(!X.chosen){xSet(X.h,k,null);return}
+  let a=X.a,b=X.b;
+  if(k<a)a=k;else if(k>b)b=k;
+  else if(k===X.h){a=b=k}
+  else if(k<X.h)a=k;else b=k;
+  xSet(a,b,null);
 }
 function startExport(k){X={h:k,a:k,b:k,chosen:false,mode:null};renderCal();xUI()}
 function xSet(a,b,mode){X.a=a<b?a:b;X.b=a<b?b:a;X.chosen=true;X.mode=mode||null;renderCal();xUI()}
@@ -1202,17 +1209,10 @@ $('#cNext').addEventListener('click',()=>monthGo(1));
   const w=$('#cWrap'),g=$('#cGrid');let s=null,sup=false;
   const back=()=>{g.style.transition='';g.style.transform='';g.style.opacity=''};
   w.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,m:null,id:e.pointerId,t:performance.now()};sup=false});
-  w.addEventListener('touchmove',e=>{if(X)e.preventDefault()},{passive:false});
   w.addEventListener('pointermove',e=>{
     if(!s||e.pointerId!==s.id)return;
     const dx=e.clientX-s.x,dy=e.clientY-s.y;
-    if(!s.m&&Math.hypot(dx,dy)>10){
-      // у режимі звіту: повільно веде пальцем — виділяє дні; швидкий свайп убік — інший місяць
-      if(X&&(performance.now()-s.t>200||Math.abs(dy)>=Math.abs(dx))){s.m='sel';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}
-      else if(Math.abs(dx)>Math.abs(dy)){s.m='h';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}
-      else s.m='v';
-    }
-    if(s.m==='sel'){const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest&&el.closest('.cd');if(X&&c&&c.dataset.k&&c.dataset.k!==X.lastK){X.lastK=c.dataset.k;xSet(X.h,c.dataset.k,null)}return}
+    if(!s.m){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){s.m='h';sup=true;try{w.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(dy)>10)s.m='v'}
     if(s.m==='h'){const lim=dx<0&&$('#cNext').disabled?dx/4:dx;g.style.transition='none';g.style.transform=`translateX(${lim}px)`;g.style.opacity=String(1-Math.min(.6,Math.abs(lim)/400))}
   });
   w.addEventListener('pointerup',e=>{
