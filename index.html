@@ -78,15 +78,15 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .item .g{font-weight:700;white-space:nowrap;color:var(--mute)}
 .parts{padding-top:10px}
 /* набір: продукти розгортаються під ним звичайними картками на ледь помітному сірому тлі */
-.grp{border-radius:24px;transition:background .3s ease,padding .3s ease,margin .3s ease}
-.grp.open{background:color-mix(in srgb,var(--ink) 5%,transparent);padding:6px;margin:0 -6px}
-.grp .sw.isset{margin-bottom:0}
+.grp .sw.isset{margin-bottom:0;transition:margin .3s ease}
 .grp:not(.open) .sw.isset{margin-bottom:10px}
-.subs{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.subs{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease;margin:0 -6px}
 .subs>div{overflow:hidden}
 .grp.open>.subs{grid-template-rows:1fr}
-.subl{display:grid;gap:8px;padding-top:8px}
-.grp.open .item.set{box-shadow:none}
+.subs>div>div{padding-top:8px}
+/* окремі картки продуктів набору, за ними — підкладка іншого відтінку сірого */
+.subl{display:grid;gap:8px;padding:6px;border-radius:24px;background:light-dark(#e6e6eb,#26262d)}
+.subl>.stot{padding:2px 0 0}.grp.open .item.set{box-shadow:none}
 .pr{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
 .pr b{font-weight:600;white-space:nowrap;color:var(--mute)}
 .nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:12px}
@@ -541,14 +541,14 @@ function renderList(){
       <button class="act" aria-label="Зібрати набір з вибраних" tabindex="${sel?0:-1}">${PLUS}</button>
       <div class="item${isSet?' set':''}${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}">
         <div class="row"><div class="nmw"><span class="nm">${esc(name)}</span>${sub?`<small>${sub}</small>`:''}</div><span class="g">${f1(g)} г</span></div>
-        <div class="more"><div><div class="nut">${nutHTML(nut)}</div></div></div>
+        ${nut?`<div class="more"><div><div class="nut">${nutHTML(nut)}</div></div></div>`:''}
       </div></div>`;
   };
   L.innerHTML=S.items.map(it=>{
     if(it.type!=='set')return card(it.id,it.name,'',grams(it),sumOf([it],val));
     const ps=it.parts||[];
     const subs=ps.map((x,i)=>card(it.id+'~'+i,x.name,'',n0(x.g),sumOf([x],partVal))).join('');
-    return `<div class="grp${S.open.has(it.id)?' open':''}">${card(it.id,it.name,`${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')}`,grams(it),sumOf([it],val),true)}<div class="subs"><div><div class="subl">${subs}</div></div></div></div>`;
+    return `<div class="grp${S.open.has(it.id)?' open':''}">${card(it.id,it.name,`${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')}`,grams(it),null,true)}<div class="subs"><div><div><div class="subl">${subs}<div class="nut stot" aria-label="Разом за набір">${nutHTML(sumOf([it],val))}</div></div></div></div></div></div>`;
   }).join('');
 }
 function renderPick(){
