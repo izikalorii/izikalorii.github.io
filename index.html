@@ -194,9 +194,6 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .erow .en span{font-size:13px;color:var(--mute)}
 .erow .gi{display:flex;align-items:center;gap:6px;flex:none}
 #gIn,.erow .gi input,.mr .gi input,#sIn,#oIn{touch-action:none;cursor:ns-resize}
-input.spinning{color:transparent!important;caret-color:transparent}
-.drum{position:absolute;z-index:5;pointer-events:none;overflow:hidden;box-sizing:border-box;transition:opacity .16s;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
-.drum>div>div{height:var(--R);line-height:var(--R);white-space:nowrap}
 .erow .gi input{width:84px;text-align:right;font-weight:700;background:var(--bg);padding:10px 12px}
 .erow .gi span{color:var(--mute)}
 #cal{--cg:#2fb553;--cy:#ffc400;--cr:#ff3b30}
@@ -323,7 +320,7 @@ input.spinning{color:transparent!important;caret-color:transparent}
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -405,6 +402,13 @@ input.spinning{color:transparent!important;caret-color:transparent}
   <div class="sh"><h3 id="mgT">Перекус</h3><button class="x" data-close="mg" aria-label="Закрити">×</button></div>
   <div class="mbtns"><button class="mb" id="mgUp">↑ Вище</button><button class="mb" id="mgDown">↓ Нижче</button><button class="mb" id="mgOff">Розгрупувати</button></div>
   <div class="tip" id="mgTip"></div>
+</div>
+
+<div class="sheet" id="unset" hidden role="dialog" aria-label="Розформувати набір">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="usT">Розформувати набір?</h3><button class="x" data-close="unset" aria-label="Закрити">×</button></div>
+  <div class="tip" id="usTip" style="margin-top:0"></div>
+  <div class="btns" style="margin-top:16px"><button class="btn acc" id="usOk">Розформувати</button><button class="btn" data-close="unset" style="background:var(--card);color:var(--ink)">Скасувати</button></div>
 </div>
 
 <div class="sheet" id="set" hidden role="dialog" aria-label="Норма">
@@ -602,7 +606,7 @@ function renderList(){
 /* ---------- прийоми їжі ----------
    Записи дня лежать у S.items; запис у прийомі їжі має ml (id групи), mt (тип) і mc (коли групу створено).
    Порядок груп = порядок їхніх записів у S.items, тож нічого окремо зберігати не треба. */
-const MEALS={b:['Сніданок','#ffb21e'],l:['Обід','#1fb184'],s:['Перекус','#9b5cff'],d:['Вечеря','#4c6fff']};
+const MEALS={b:['Сніданок','#1fb184'],l:['Обід','#4c6fff'],s:['Перекус','#9b5cff'],d:['Вечеря','#f0443a']};
 function meals(){
   const out=[],m=new Map();
   for(const it of S.items){if(!it.ml||!MEALS[it.mt])continue;let g=m.get(it.ml);if(!g){g={id:it.ml,t:it.mt,mc:it.mc||0,items:[]};m.set(it.ml,g);out.push(g)}g.items.push(it)}
@@ -650,6 +654,22 @@ function moveMg(d){
   const gs=meals(),i=gs.findIndex(x=>x.id===MG),j=i+d;if(i<0||j<0||j>=gs.length)return;
   [gs[i],gs[j]]=[gs[j],gs[i]];assemble(gs);saveDay();render();openMg(MG);
 }
+/* розформування набору: його продукти стають звичайними записами на тому ж місці (і в тому ж прийомі їжі) */
+let US=null;
+function openUnset(id){
+  const it=S.items.find(i=>i.id===id&&i.type==='set');if(!it)return;US=id;
+  $('#usT').textContent=`Розформувати «${it.name}»?`;
+  const n=(it.parts||[]).length;
+  $('#usTip').textContent=`${n} ${pl(n,'продукт','продукти','продуктів')} з'являться в дні як звичайні записи. Збережений набір у списку наборів не зміниться.`;
+  openSheet('unset');
+}
+$('#usOk').addEventListener('click',()=>{
+  const i=S.items.findIndex(x=>x.id===US);if(i<0)return closeSheet('unset');
+  const it=S.items[i],m=it.ml?{ml:it.ml,mt:it.mt,mc:it.mc}:{};
+  const its=(it.parts||[]).map(x=>({id:rid(),pid:x.pid,name:x.name,g:x.g,k:x.k,p:x.p,f:x.f,c:x.c,...m}));
+  S.items.splice(i,1,...its);S.open.delete(US);S.sel.delete(US);S.selR.delete(US);dropPartKeys(US);
+  closeSheet('unset');saveDay();render();
+});
 $('#mgUp').addEventListener('click',()=>moveMg(-1));
 $('#mgDown').addEventListener('click',()=>moveMg(1));
 $('#mgOff').addEventListener('click',()=>{S.items.filter(i=>i.ml===MG).forEach(unMeal);assemble(meals());closeSheet('mg');saveDay();render()});
@@ -705,88 +725,48 @@ document.addEventListener('focusin',e=>{
 /* «прокрутка» числа: потягни поле вгору — більше, вниз — менше; сильний рух крутить далі за інерцією.
    Також коліщатко миші. Працює і без відкритої клавіатури. */
 function spin(root,sel,{step=1,min=0,max=5000,px=5}={}){
-  let s=null,raf=0,wheelAcc=0,D=null; // D — «барабан» поверх поля, як у таймері iPhone
+  let s=null,raf=0,wheelAcc=0;
   const read=el=>{const v=parseFloat(String(el.value).replace(',','.'));return isFinite(v)?v:0};
-  const clamp=v=>Math.max(min,Math.min(max,v));
+  const put=(el,v,dir)=>{
+    v=Math.max(min,Math.min(max,Math.round(v/step)*step));
+    if(String(v)===el.value)return false;
+    el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));
+    try{el.animate([{transform:`translateY(${dir>0?-5:5}px)`,opacity:.55},{transform:'none',opacity:1}],{duration:140,easing:'ease-out'})}catch(_){}
+    return true;
+  };
   const stop=()=>{cancelAnimationFrame(raf);raf=0};
-  function drumOn(el){
-    if(D&&D.el===el){clearTimeout(D.off);D.box.style.opacity='1';return}
-    drumKill();
-    // барабан кладемо поруч із полем (у його ж контейнер), щоб він рухався разом із шторкою
-    const cs=getComputedStyle(el),host=el.parentElement,R=Math.round(parseFloat(cs.fontSize)*1.3);
-    if(getComputedStyle(host).position==='static')host.style.position='relative';
-    const box=document.createElement('div');box.className='drum';
-    Object.assign(box.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',fontSize:cs.fontSize,fontWeight:cs.fontWeight,fontFamily:cs.fontFamily,letterSpacing:cs.letterSpacing,textAlign:cs.textAlign,paddingLeft:cs.paddingLeft,paddingRight:cs.paddingRight,color:cs.color,'--R':R+'px'});
-    const col=document.createElement('div');col.innerHTML='<div></div>'.repeat(5);box.appendChild(col);host.appendChild(box);
-    el.classList.add('spinning');D={el,box,col,R,top:(el.offsetHeight-R)/2-2*R,rows:[...col.children],pos:read(el)};
-  }
-  function drumKill(){if(!D)return;clearTimeout(D.off);D.box.remove();D.el.classList.remove('spinning');D=null}
-  // малюємо барабан у неперервній позиції pos: числа плавно виїжджають знизу (більші) і зверху (менші)
-  function draw(pos){
-    if(!D)return;D.pos=pos;
-    const base=Math.round(pos/step)*step,frac=(pos-base)/step;
-    D.rows.forEach((d,i)=>{const v=base+(i-2)*step;d.textContent=v>=min&&v<=max?String(v):''});
-    D.col.style.transform=`translateY(${D.top-frac*D.R}px)`;
-  }
-  // записуємо ціле значення в поле (решта застосунку бачить звичайну подію input) і крутимо барабан
-  function put(el,pos){
-    pos=clamp(pos);drumOn(el);draw(pos);
-    const v=Math.round(pos/step)*step;
-    if(String(v)!==el.value){el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}))}
-  }
-  // доводимо барабан до найближчого числа і ховаємо його
-  function settle(el){
-    if(!D||D.el!==el)return;
-    const from=D.pos,to=clamp(Math.round(from/step)*step),t0=performance.now(),dur=180;
-    const tick=now=>{
-      const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);put(el,from+(to-from)*e);
-      if(k<1)raf=requestAnimationFrame(tick);
-      else{raf=0;if(D){D.box.style.opacity='0';const d=D;D.off=setTimeout(()=>{if(D===d)drumKill()},160)}}
-    };
-    stop();raf=requestAnimationFrame(tick);
-  }
   root.addEventListener('pointerdown',e=>{
     const el=e.target.closest(sel);if(!el||e.button>0)return;
-    stop();const v0=D&&D.el===el?D.pos:read(el);
-    s={el,id:e.pointerId,y:e.clientY,v0,m:false,last:e.clientY,t:performance.now(),vel:0,foc:document.activeElement===el};
+    stop();s={el,id:e.pointerId,y:e.clientY,v0:read(el),m:false,last:e.clientY,t:performance.now(),vel:0,foc:document.activeElement===el};
   });
   root.addEventListener('pointermove',e=>{
     if(!s||e.pointerId!==s.id)return;const dy=e.clientY-s.y;
     if(!s.m){if(Math.abs(dy)<6)return;s.m=true;s.y=e.clientY;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
-    const now=performance.now(),dt=now-s.t;if(dt>0)s.vel=.75*((e.clientY-s.last)/dt)+.25*s.vel;s.last=e.clientY;s.t=now;
-    put(s.el,s.v0-(e.clientY-s.y)/px*step);
+    const now=performance.now(),dt=now-s.t,dir=s.last-e.clientY;if(dt>0)s.vel=.75*((e.clientY-s.last)/dt)+.25*s.vel;s.last=e.clientY;s.t=now;
+    put(s.el,s.v0-(e.clientY-s.y)/px*step,dir);
   });
   const end=e=>{
     if(!s||e.pointerId!==s.id)return;const st=s;s=null;if(!st.m)return;
     if(!st.foc)st.el.dataset.spun=Date.now();
-    // інерція: швидкість згасає плавно, барабан докручується
-    let vel=performance.now()-st.t>80?0:st.vel,pos=clamp(st.v0-(st.last-st.y)/px*step),t=performance.now();
-    if(Math.abs(vel)<.15)return settle(st.el);
+    // інерція: швидкість згасає плавно, число докручується
+    let vel=st.vel,pos=st.v0-(st.last-st.y)/px*step,t=performance.now();
+    if(Math.abs(vel)<.15)return;
     const tick=now=>{
       const dt=Math.min(40,now-t);t=now;
-      pos=clamp(pos-vel*dt/px*step);vel*=Math.pow(.96,dt/16);put(st.el,pos);
-      if(Math.abs(vel)>.04&&pos>min&&pos<max)raf=requestAnimationFrame(tick);else{raf=0;settle(st.el)}
+      pos-=vel*dt/px*step;vel*=Math.pow(.96,dt/16);
+      const lim=pos<=min||pos>=max;put(st.el,pos,-vel);
+      if(Math.abs(vel)>.02&&!lim)raf=requestAnimationFrame(tick);else raf=0;
     };
     raf=requestAnimationFrame(tick);
   };
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
   // після прокрутки не відкриваємо клавіатуру
   root.addEventListener('click',e=>{const el=e.target.closest(sel);if(el&&Date.now()-(+el.dataset.spun||0)<400){e.preventDefault();el.blur()}},true);
-  // коліщатко миші: барабан плавно доїжджає до нового числа
-  let wT=null,wEl=null;
   root.addEventListener('wheel',e=>{
-    const el=e.target.closest(sel);if(!el)return;e.preventDefault();
+    const el=e.target.closest(sel);if(!el)return;e.preventDefault();stop();
     wheelAcc+=e.deltaMode?e.deltaY*30:e.deltaY;
     const n=Math.trunc(wheelAcc/30);if(!n)return;wheelAcc-=n*30;
-    const cur=D&&D.el===el?D.pos:read(el);
-    wT=clamp((wEl===el&&wT!=null?wT:Math.round(cur/step)*step)-n*step);wEl=el;
-    if(raf)return;
-    const tick=()=>{
-      const p=D&&D.el===el?D.pos:read(el),d=wT-p;
-      if(Math.abs(d)<.02*step){raf=0;put(el,wT);wT=null;settle(el);return}
-      put(el,p+d*.28);raf=requestAnimationFrame(tick);
-    };
-    raf=requestAnimationFrame(tick);
+    put(el,read(el)-n*step,-n);
   },{passive:false});
 }
 spin(document.body,'#gIn,.erow .gi input,.mr .gi input');          // грами: крок 1 г
@@ -930,8 +910,14 @@ function toggleOpen(id,sw){
 function partOf(key){const j=String(key).lastIndexOf('~');if(j<0)return null;const it=S.items.find(i=>i.id===key.slice(0,j)),ix=+key.slice(j+1);return it&&it.parts&&it.parts[ix]?{it,x:it.parts[ix],ix}:null}
 // після зміни складу набору номери продуктів зсуваються — скидаємо їхні розгортання й вибір
 function dropPartKeys(id){for(const s of [S.open,S.sel])for(const k of [...s])if(k.startsWith(id+'~'))s.delete(k)}
+// подвійний тап по набору — запропонувати розформувати його на звичайні записи
+let lastTap={id:null,t:0};
 gest($('#list'),'.sw',{
-  tap:toggleOpen,
+  tap:(id,sw)=>{
+    toggleOpen(id,sw);
+    const dbl=lastTap.id===id&&Date.now()-lastTap.t<350;lastTap=dbl?{id:null,t:0}:{id,t:Date.now()};
+    if(dbl&&sw.classList.contains('isset'))openUnset(id); // другий тап уже повернув набір у попередній стан
+  },
   hold:id=>{if(partOf(id))return openGrams('part',id);const it=S.items.find(i=>i.id===id);if(!it)return;it.type==='set'?openEd('entry',it):openGrams('edit',id)},
   // уліво — помаранчевий плюс (зібрати набір), управо — зелений (прийом їжі; не для продуктів усередині набору)
   swipe:(el,dx,ph)=>{
