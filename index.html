@@ -175,6 +175,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .erow .en b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
 .erow .en span{font-size:13px;color:var(--mute)}
 .erow .gi{display:flex;align-items:center;gap:6px;flex:none}
+#gIn,.erow .gi input,.mr .gi input,#sIn,#oIn{touch-action:none;cursor:ns-resize}
 .erow .gi input{width:84px;text-align:right;font-weight:700;background:var(--bg);padding:10px 12px}
 .erow .gi span{color:var(--mute)}
 #cal{--cg:#2fb553;--cy:#ffc400;--cr:#ff3b30}
@@ -597,6 +598,65 @@ $('#veil').addEventListener('click',()=>{const t=stack[stack.length-1];if(t&&!$(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length)closeSheet(stack[stack.length-1])});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeSheet(b.dataset.close)));
 const focusLater=el=>setTimeout(()=>el.focus(),60);
+
+/* числові поля: при фокусі курсор одразу в кінці, щоб можна було стерти вміст без зайвих дотиків */
+document.addEventListener('focusin',e=>{
+  const el=e.target;if(!el.matches||!el.matches('input[inputmode="decimal"],input[inputmode="numeric"]'))return;
+  const toEnd=()=>{if(document.activeElement===el){const n=el.value.length;try{el.setSelectionRange(n,n)}catch(_){}}};
+  // кілька разів — бо телефон може поставити курсор туди, куди торкнувся палець, уже після фокусу
+  setTimeout(toEnd,0);setTimeout(toEnd,80);
+  const onClick=()=>setTimeout(toEnd,0);el.addEventListener('click',onClick,{once:true});setTimeout(()=>el.removeEventListener('click',onClick),600);
+});
+
+/* «прокрутка» числа: потягни поле вгору — більше, вниз — менше; сильний рух крутить далі за інерцією.
+   Також коліщатко миші. Працює і без відкритої клавіатури. */
+function spin(root,sel,{step=1,min=0,max=5000,px=5}={}){
+  let s=null,raf=0,wheelAcc=0;
+  const read=el=>{const v=parseFloat(String(el.value).replace(',','.'));return isFinite(v)?v:0};
+  const put=(el,v,dir)=>{
+    v=Math.max(min,Math.min(max,Math.round(v/step)*step));
+    if(String(v)===el.value)return false;
+    el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));
+    try{el.animate([{transform:`translateY(${dir>0?-5:5}px)`,opacity:.55},{transform:'none',opacity:1}],{duration:140,easing:'ease-out'})}catch(_){}
+    return true;
+  };
+  const stop=()=>{cancelAnimationFrame(raf);raf=0};
+  root.addEventListener('pointerdown',e=>{
+    const el=e.target.closest(sel);if(!el||e.button>0)return;
+    stop();s={el,id:e.pointerId,y:e.clientY,v0:read(el),m:false,last:e.clientY,t:performance.now(),vel:0,foc:document.activeElement===el};
+  });
+  root.addEventListener('pointermove',e=>{
+    if(!s||e.pointerId!==s.id)return;const dy=e.clientY-s.y;
+    if(!s.m){if(Math.abs(dy)<6)return;s.m=true;s.y=e.clientY;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
+    const now=performance.now(),dt=now-s.t,dir=s.last-e.clientY;if(dt>0)s.vel=.75*((e.clientY-s.last)/dt)+.25*s.vel;s.last=e.clientY;s.t=now;
+    put(s.el,s.v0-(e.clientY-s.y)/px*step,dir);
+  });
+  const end=e=>{
+    if(!s||e.pointerId!==s.id)return;const st=s;s=null;if(!st.m)return;
+    if(!st.foc)st.el.dataset.spun=Date.now();
+    // інерція: швидкість згасає плавно, число докручується
+    let vel=st.vel,pos=st.v0-(st.last-st.y)/px*step,t=performance.now();
+    if(Math.abs(vel)<.15)return;
+    const tick=now=>{
+      const dt=Math.min(40,now-t);t=now;
+      pos-=vel*dt/px*step;vel*=Math.pow(.96,dt/16);
+      const lim=pos<=min||pos>=max;put(st.el,pos,-vel);
+      if(Math.abs(vel)>.02&&!lim)raf=requestAnimationFrame(tick);else raf=0;
+    };
+    raf=requestAnimationFrame(tick);
+  };
+  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
+  // після прокрутки не відкриваємо клавіатуру
+  root.addEventListener('click',e=>{const el=e.target.closest(sel);if(el&&Date.now()-(+el.dataset.spun||0)<400){e.preventDefault();el.blur()}},true);
+  root.addEventListener('wheel',e=>{
+    const el=e.target.closest(sel);if(!el)return;e.preventDefault();stop();
+    wheelAcc+=e.deltaMode?e.deltaY*30:e.deltaY;
+    const n=Math.trunc(wheelAcc/30);if(!n)return;wheelAcc-=n*30;
+    put(el,read(el)-n*step,-n);
+  },{passive:false});
+}
+spin(document.body,'#gIn,.erow .gi input,.mr .gi input');          // грами: крок 1 г
+spin(document.body,'#sIn,#oIn',{step:10,max:10000,px:4});          // норма калорій: крок 10 ккал
 
 /* шторки закриваються свайпом униз (за ручку, заголовок або вміст, прокручений до верху) */
 function sheetDrag(sh){
