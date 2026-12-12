@@ -71,22 +71,29 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .sw.sel .item{transform:translateX(-76px)}
 .sw.pressing .item{transform:scale(.97)}
 .sw.sel.pressing .item{transform:translateX(-76px) scale(.97)}
-.item.set{box-shadow:0 6px 0 -3px color-mix(in srgb,var(--ink) 12%,var(--card)),0 12px 0 -6px color-mix(in srgb,var(--ink) 6%,var(--card))}
+.item.set{box-shadow:0 6px 0 -3px color-mix(in srgb,var(--ink) 12%,var(--card))}
 .item .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nmw small{display:block;font-size:13px;color:var(--mute)}
 .item .g{font-weight:700;white-space:nowrap;color:var(--mute)}
 .parts{padding-top:10px}
-/* набір: продукти розгортаються під ним звичайними картками на ледь помітному сірому тлі */
+/* набір: згорнутий — під карткою смужка «стопки»; розгорнутий — ця смужка виїжджає в сіру підкладку,
+   на якій лежать і картка набору, і окремі картки його продуктів, і підсумок КБЖУ внизу */
+.grp{position:relative;transition:margin .3s ease}
+.grp::before{content:"";position:absolute;z-index:0;top:0;left:6px;right:6px;bottom:4px;border-radius:18px;background:light-dark(#e6e6eb,#26262d);transition:top .3s ease,left .3s ease,right .3s ease,bottom .3s ease,border-radius .3s ease,transform .25s ease}
+.grp.open{margin:6px 0}
+.grp.open::before{top:-6px;left:-6px;right:-6px;bottom:-6px;border-radius:24px}
+.grp:not(.open):has(.sw.isset.sel)::before{transform:translateX(-76px)}
+.item.set{transition:transform .25s ease,box-shadow .3s ease}
+.grp.open .item.set{box-shadow:none}
 .grp .sw.isset{margin-bottom:0;transition:margin .3s ease}
 .grp:not(.open) .sw.isset{margin-bottom:10px}
-.subs{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease;margin:0 -6px}
+.subs{position:relative;z-index:1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
 .subs>div{overflow:hidden}
 .grp.open>.subs{grid-template-rows:1fr}
 .subs>div>div{padding-top:8px}
-/* окремі картки продуктів набору, за ними — підкладка іншого відтінку сірого */
-.subl{display:grid;gap:8px;padding:6px;border-radius:24px;background:light-dark(#e6e6eb,#26262d)}
-.subl>.stot{padding:2px 0 0}.grp.open .item.set{box-shadow:none}
+.subl{display:grid;gap:8px}
+.subl>.stot{padding:2px 0 0}
 .pr{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
 .pr b{font-weight:600;white-space:nowrap;color:var(--mute)}
 .nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:12px}
