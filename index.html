@@ -66,6 +66,23 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .sw.isset{margin-bottom:10px}
 .act{position:absolute;right:0;top:0;bottom:0;width:66px;border-radius:18px;background:var(--kc);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .2s}
 .sw.sel .act,.sw.peek .act{opacity:1}
+/* свайп управо — зелений плюс: додати картки до прийому їжі */
+.actl{left:0;right:auto;background:#2fbf71}
+.sw.sel .actl,.sw.peek .actl{opacity:0}
+.sw.selr .actl,.sw.peekr .actl{opacity:1}
+.sw.selr .item{transform:translateX(76px)}
+.sw.selr.pressing .item{transform:translateX(76px) scale(.97)}
+/* прийоми їжі: картки на кольоровій підкладці з назвою й калоріями */
+.meal{background:color-mix(in srgb,var(--mc) 14%,var(--bg));border-radius:24px;padding:2px 6px 6px;margin:0 -6px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 10px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;transition:opacity .2s}
+.mh b{font-size:15px;color:color-mix(in srgb,var(--mc) 70%,var(--ink))}
+.mh span{font-size:13px;font-weight:600;color:var(--mute)}
+.mh.pressing{opacity:.55}
+.mi{display:grid;gap:8px}
+.mbtns{display:grid;gap:8px}
+.mb{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--mc,var(--mute)) 14%,var(--bg));font-weight:700;font-size:17px;text-align:left;color:var(--ink)}
+.mb .dot{width:12px;height:12px;background:var(--mc)}
+.mb:disabled{opacity:.35}
 .item{position:relative;z-index:1;display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:14px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;transition:transform .25s ease}
 .sw.drag .item{transition:none}
 .sw.sel .item{transform:translateX(-76px)}
@@ -84,6 +101,7 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .grp.open{margin:6px 0}
 .grp.open::before{top:-6px;left:-6px;right:-6px;bottom:-6px;border-radius:24px}
 .grp:not(.open):has(.sw.isset.sel)::before{transform:translateX(-76px)}
+.grp:not(.open):has(.sw.isset.selr)::before{transform:translateX(76px)}
 .item.set{transition:transform .25s ease,box-shadow .3s ease}
 .grp.open .item.set{box-shadow:none}
 .grp .sw.isset{margin-bottom:0;transition:margin .3s ease}
@@ -176,6 +194,9 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .erow .en span{font-size:13px;color:var(--mute)}
 .erow .gi{display:flex;align-items:center;gap:6px;flex:none}
 #gIn,.erow .gi input,.mr .gi input,#sIn,#oIn{touch-action:none;cursor:ns-resize}
+input.spinning{color:transparent!important;caret-color:transparent}
+.drum{position:absolute;z-index:5;pointer-events:none;overflow:hidden;box-sizing:border-box;transition:opacity .16s;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.drum>div>div{height:var(--R);line-height:var(--R);white-space:nowrap}
 .erow .gi input{width:84px;text-align:right;font-weight:700;background:var(--bg);padding:10px 12px}
 .erow .gi span{color:var(--mute)}
 #cal{--cg:#2fb553;--cy:#ffc400;--cr:#ff3b30}
@@ -302,7 +323,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -371,6 +392,19 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
     <div class="err" id="eErr"></div>
   </div>
   <div class="btns" style="margin-top:6px"><button class="btn acc" id="eOk">Зберегти</button><button class="btn del" id="eDel" hidden>Видалити</button></div>
+</div>
+
+<div class="sheet" id="meal" hidden role="dialog" aria-label="Прийом їжі">
+  <div class="grip"></div>
+  <div class="sh"><h3>Прийом їжі</h3><button class="x" data-close="meal" aria-label="Закрити">×</button></div>
+  <div class="mbtns" id="mBtns"></div>
+</div>
+
+<div class="sheet" id="mg" hidden role="dialog" aria-label="Прийом їжі">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="mgT">Перекус</h3><button class="x" data-close="mg" aria-label="Закрити">×</button></div>
+  <div class="mbtns"><button class="mb" id="mgUp">↑ Вище</button><button class="mb" id="mgDown">↓ Нижче</button><button class="mb" id="mgOff">Розгрупувати</button></div>
+  <div class="tip" id="mgTip"></div>
 </div>
 
 <div class="sheet" id="set" hidden role="dialog" aria-label="Норма">
@@ -465,7 +499,7 @@ const DEF={p:.25,f:.30,c:.45}; // рекомендований розподіл 
 const MAC=[['p','Білки','var(--p)'],['f','Жири','var(--f)'],['c','Вуглеводи','var(--c)']];
 const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
 
-const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],dayNorm:null,open:new Set(),sel:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
+const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],dayNorm:null,open:new Set(),sel:new Set(),selR:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
 const validSplit=s=>s&&['p','f','c'].every(k=>num(s[k])>=0)&&Math.abs(num(s.p)+num(s.f)+num(s.c)-1)<.02;
 const SB_URL='https://lybywpilznqfhbnsrjpa.supabase.co';
 const SB_KEY='sb_publishable_OTcMmov77jn0I4zX_6J1og_eRCFwIxv';
@@ -544,21 +578,81 @@ function renderList(){
   if(!S.items.length){L.innerHTML='<div class="empty">Тут поки порожньо.<br>Натисни +, щоб записати їжу.</div>';return}
   // картка: звичайний запис, набір або продукт усередині набору (id продукту в наборі — «idНабору~номер»)
   const card=(id,name,sub,g,nut,isSet)=>{
-    const o=S.open.has(id),sel=S.sel.has(id);
-    return `<div class="sw${sel?' sel':''}${isSet?' isset':''}" data-id="${esc(id)}">
+    const o=S.open.has(id),sel=S.sel.has(id),selR=S.selR.has(id),part=id.includes('~');
+    return `<div class="sw${sel?' sel':''}${selR?' selr':''}${isSet?' isset':''}" data-id="${esc(id)}">
       <button class="act" aria-label="Зібрати набір з вибраних" tabindex="${sel?0:-1}">${PLUS}</button>
+      ${part?'':`<button class="act actl" aria-label="Додати вибрані до прийому їжі" tabindex="${selR?0:-1}">${PLUS}</button>`}
       <div class="item${isSet?' set':''}${o?' open':''}" role="button" tabindex="0" aria-expanded="${o}">
         <div class="row"><div class="nmw"><span class="nm">${esc(name)}</span>${sub?`<small>${sub}</small>`:''}</div><span class="g">${f1(g)} г</span></div>
         ${nut?`<div class="more"><div><div class="nut">${nutHTML(nut)}</div></div></div>`:''}
       </div></div>`;
   };
-  L.innerHTML=S.items.map(it=>{
+  const one=it=>{
     if(it.type!=='set')return card(it.id,it.name,'',grams(it),sumOf([it],val));
     const ps=it.parts||[];
     const subs=ps.map((x,i)=>card(it.id+'~'+i,x.name,'',n0(x.g),sumOf([x],partVal))).join('');
     return `<div class="grp${S.open.has(it.id)?' open':''}">${card(it.id,it.name,`${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')}`,grams(it),null,true)}<div class="subs"><div><div><div class="subl">${subs}<div class="nut stot" aria-label="Разом за набір">${nutHTML(sumOf([it],val))}</div></div></div></div></div></div>`;
-  }).join('');
+  };
+  // спершу прийоми їжі (кожен — на своїй кольоровій підкладці), нижче — записи без прийому їжі
+  const gs=meals();
+  L.innerHTML=gs.map(g=>`<div class="meal" style="--mc:${MEALS[g.t][1]}"><div class="mh" data-id="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(mealName(g,gs))}: утримуй, щоб змінити"><b>${esc(mealName(g,gs))}</b><span>${fmt(sumOf(g.items,val).k)} ккал</span></div><div class="mi">${g.items.map(one).join('')}</div></div>`).join('')
+    +S.items.filter(i=>!i.ml||!MEALS[i.mt]).map(one).join('');
 }
+
+/* ---------- прийоми їжі ----------
+   Записи дня лежать у S.items; запис у прийомі їжі має ml (id групи), mt (тип) і mc (коли групу створено).
+   Порядок груп = порядок їхніх записів у S.items, тож нічого окремо зберігати не треба. */
+const MEALS={b:['Сніданок','#ffb21e'],l:['Обід','#1fb184'],s:['Перекус','#9b5cff'],d:['Вечеря','#4c6fff']};
+function meals(){
+  const out=[],m=new Map();
+  for(const it of S.items){if(!it.ml||!MEALS[it.mt])continue;let g=m.get(it.ml);if(!g){g={id:it.ml,t:it.mt,mc:it.mc||0,items:[]};m.set(it.ml,g);out.push(g)}g.items.push(it)}
+  return out;
+}
+const mealName=(g,gs)=>{if(g.t!=='s')return MEALS[g.t][0];const sn=gs.filter(x=>x.t==='s');return sn.length>1?'Перекус '+(sn.indexOf(g)+1):'Перекус'};
+const unMeal=it=>{delete it.ml;delete it.mt;delete it.mc};
+function assemble(gs){const loose=S.items.filter(i=>!i.ml||!MEALS[i.mt]);S.items=[...gs.flatMap(g=>g.items),...loose]}
+function toMeal(t){
+  const its=S.items.filter(i=>S.selR.has(i.id));if(!its.length)return;
+  its.forEach(unMeal);
+  const gs=meals();
+  if(t!=='none'){
+    // сніданок, обід і вечеря — по одному на день: нові записи додаються до наявної групи
+    let g=t!=='s'&&gs.find(x=>x.t===t);
+    if(!g){
+      g={id:rid(),t,mc:Date.now(),items:[]};
+      if(t==='b')gs.unshift(g);
+      else if(t==='d')gs.push(g);
+      else if(t==='l'){const i=gs.findIndex(x=>x.t==='d');i<0?gs.push(g):gs.splice(i,0,g)}
+      else{const last=gs.reduce((a,x)=>!a||x.mc>a.mc?x:a,null);gs.splice(last?gs.indexOf(last)+1:gs.length,0,g)} // перекус — після останньої створеної групи
+    }
+    its.forEach(i=>{i.ml=g.id;i.mt=g.t;i.mc=g.mc;g.items.push(i)});
+  }
+  assemble(gs);S.selR.clear();saveDay();render();
+}
+function openMeal(){
+  const its=S.items.filter(i=>S.selR.has(i.id));if(!its.length)return;
+  $('#mBtns').innerHTML=Object.entries(MEALS).map(([t,[n,c]])=>`<button class="mb" data-t="${t}" style="--mc:${c}"><i class="dot"></i>${n}</button>`).join('')
+    +(its.some(i=>i.ml)?'<button class="mb" data-t="none">Прибрати з прийому їжі</button>':'');
+  openSheet('meal');
+}
+$('#mBtns').addEventListener('click',e=>{const b=e.target.closest('.mb');if(!b)return;closeSheet('meal');toMeal(b.dataset.t)});
+// утримання назви групи: перекуси можна пересувати; будь-яку групу — розгрупувати
+let MG=null;
+function openMg(id){
+  const gs=meals(),g=gs.find(x=>x.id===id);if(!g)return;MG=id;
+  const i=gs.indexOf(g),sn=g.t==='s';
+  $('#mgT').textContent=mealName(g,gs);
+  $('#mgUp').hidden=$('#mgDown').hidden=!sn;$('#mgUp').disabled=i===0;$('#mgDown').disabled=i===gs.length-1;
+  $('#mgTip').textContent=sn?'Перекус можна поставити між будь-якими групами.':'Сніданок завжди зверху, обід посередині, вечеря внизу. Перекуси можна пересувати.';
+  openSheet('mg');
+}
+function moveMg(d){
+  const gs=meals(),i=gs.findIndex(x=>x.id===MG),j=i+d;if(i<0||j<0||j>=gs.length)return;
+  [gs[i],gs[j]]=[gs[j],gs[i]];assemble(gs);saveDay();render();openMg(MG);
+}
+$('#mgUp').addEventListener('click',()=>moveMg(-1));
+$('#mgDown').addEventListener('click',()=>moveMg(1));
+$('#mgOff').addEventListener('click',()=>{S.items.filter(i=>i.ml===MG).forEach(unMeal);assemble(meals());closeSheet('mg');saveDay();render()});
 function renderPick(){
   const q=$('#q').value.trim().toLowerCase();
   let list=S.products.filter(p=>!q||String(p.name).toLowerCase().includes(q));
@@ -611,48 +705,88 @@ document.addEventListener('focusin',e=>{
 /* «прокрутка» числа: потягни поле вгору — більше, вниз — менше; сильний рух крутить далі за інерцією.
    Також коліщатко миші. Працює і без відкритої клавіатури. */
 function spin(root,sel,{step=1,min=0,max=5000,px=5}={}){
-  let s=null,raf=0,wheelAcc=0;
+  let s=null,raf=0,wheelAcc=0,D=null; // D — «барабан» поверх поля, як у таймері iPhone
   const read=el=>{const v=parseFloat(String(el.value).replace(',','.'));return isFinite(v)?v:0};
-  const put=(el,v,dir)=>{
-    v=Math.max(min,Math.min(max,Math.round(v/step)*step));
-    if(String(v)===el.value)return false;
-    el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));
-    try{el.animate([{transform:`translateY(${dir>0?-5:5}px)`,opacity:.55},{transform:'none',opacity:1}],{duration:140,easing:'ease-out'})}catch(_){}
-    return true;
-  };
+  const clamp=v=>Math.max(min,Math.min(max,v));
   const stop=()=>{cancelAnimationFrame(raf);raf=0};
+  function drumOn(el){
+    if(D&&D.el===el){clearTimeout(D.off);D.box.style.opacity='1';return}
+    drumKill();
+    // барабан кладемо поруч із полем (у його ж контейнер), щоб він рухався разом із шторкою
+    const cs=getComputedStyle(el),host=el.parentElement,R=Math.round(parseFloat(cs.fontSize)*1.3);
+    if(getComputedStyle(host).position==='static')host.style.position='relative';
+    const box=document.createElement('div');box.className='drum';
+    Object.assign(box.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',fontSize:cs.fontSize,fontWeight:cs.fontWeight,fontFamily:cs.fontFamily,letterSpacing:cs.letterSpacing,textAlign:cs.textAlign,paddingLeft:cs.paddingLeft,paddingRight:cs.paddingRight,color:cs.color,'--R':R+'px'});
+    const col=document.createElement('div');col.innerHTML='<div></div>'.repeat(5);box.appendChild(col);host.appendChild(box);
+    el.classList.add('spinning');D={el,box,col,R,top:(el.offsetHeight-R)/2-2*R,rows:[...col.children],pos:read(el)};
+  }
+  function drumKill(){if(!D)return;clearTimeout(D.off);D.box.remove();D.el.classList.remove('spinning');D=null}
+  // малюємо барабан у неперервній позиції pos: числа плавно виїжджають знизу (більші) і зверху (менші)
+  function draw(pos){
+    if(!D)return;D.pos=pos;
+    const base=Math.round(pos/step)*step,frac=(pos-base)/step;
+    D.rows.forEach((d,i)=>{const v=base+(i-2)*step;d.textContent=v>=min&&v<=max?String(v):''});
+    D.col.style.transform=`translateY(${D.top-frac*D.R}px)`;
+  }
+  // записуємо ціле значення в поле (решта застосунку бачить звичайну подію input) і крутимо барабан
+  function put(el,pos){
+    pos=clamp(pos);drumOn(el);draw(pos);
+    const v=Math.round(pos/step)*step;
+    if(String(v)!==el.value){el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}))}
+  }
+  // доводимо барабан до найближчого числа і ховаємо його
+  function settle(el){
+    if(!D||D.el!==el)return;
+    const from=D.pos,to=clamp(Math.round(from/step)*step),t0=performance.now(),dur=180;
+    const tick=now=>{
+      const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);put(el,from+(to-from)*e);
+      if(k<1)raf=requestAnimationFrame(tick);
+      else{raf=0;if(D){D.box.style.opacity='0';const d=D;D.off=setTimeout(()=>{if(D===d)drumKill()},160)}}
+    };
+    stop();raf=requestAnimationFrame(tick);
+  }
   root.addEventListener('pointerdown',e=>{
     const el=e.target.closest(sel);if(!el||e.button>0)return;
-    stop();s={el,id:e.pointerId,y:e.clientY,v0:read(el),m:false,last:e.clientY,t:performance.now(),vel:0,foc:document.activeElement===el};
+    stop();const v0=D&&D.el===el?D.pos:read(el);
+    s={el,id:e.pointerId,y:e.clientY,v0,m:false,last:e.clientY,t:performance.now(),vel:0,foc:document.activeElement===el};
   });
   root.addEventListener('pointermove',e=>{
     if(!s||e.pointerId!==s.id)return;const dy=e.clientY-s.y;
     if(!s.m){if(Math.abs(dy)<6)return;s.m=true;s.y=e.clientY;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
-    const now=performance.now(),dt=now-s.t,dir=s.last-e.clientY;if(dt>0)s.vel=.75*((e.clientY-s.last)/dt)+.25*s.vel;s.last=e.clientY;s.t=now;
-    put(s.el,s.v0-(e.clientY-s.y)/px*step,dir);
+    const now=performance.now(),dt=now-s.t;if(dt>0)s.vel=.75*((e.clientY-s.last)/dt)+.25*s.vel;s.last=e.clientY;s.t=now;
+    put(s.el,s.v0-(e.clientY-s.y)/px*step);
   });
   const end=e=>{
     if(!s||e.pointerId!==s.id)return;const st=s;s=null;if(!st.m)return;
     if(!st.foc)st.el.dataset.spun=Date.now();
-    // інерція: швидкість згасає плавно, число докручується
-    let vel=st.vel,pos=st.v0-(st.last-st.y)/px*step,t=performance.now();
-    if(Math.abs(vel)<.15)return;
+    // інерція: швидкість згасає плавно, барабан докручується
+    let vel=performance.now()-st.t>80?0:st.vel,pos=clamp(st.v0-(st.last-st.y)/px*step),t=performance.now();
+    if(Math.abs(vel)<.15)return settle(st.el);
     const tick=now=>{
       const dt=Math.min(40,now-t);t=now;
-      pos-=vel*dt/px*step;vel*=Math.pow(.96,dt/16);
-      const lim=pos<=min||pos>=max;put(st.el,pos,-vel);
-      if(Math.abs(vel)>.02&&!lim)raf=requestAnimationFrame(tick);else raf=0;
+      pos=clamp(pos-vel*dt/px*step);vel*=Math.pow(.96,dt/16);put(st.el,pos);
+      if(Math.abs(vel)>.04&&pos>min&&pos<max)raf=requestAnimationFrame(tick);else{raf=0;settle(st.el)}
     };
     raf=requestAnimationFrame(tick);
   };
   root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
   // після прокрутки не відкриваємо клавіатуру
   root.addEventListener('click',e=>{const el=e.target.closest(sel);if(el&&Date.now()-(+el.dataset.spun||0)<400){e.preventDefault();el.blur()}},true);
+  // коліщатко миші: барабан плавно доїжджає до нового числа
+  let wT=null,wEl=null;
   root.addEventListener('wheel',e=>{
-    const el=e.target.closest(sel);if(!el)return;e.preventDefault();stop();
+    const el=e.target.closest(sel);if(!el)return;e.preventDefault();
     wheelAcc+=e.deltaMode?e.deltaY*30:e.deltaY;
     const n=Math.trunc(wheelAcc/30);if(!n)return;wheelAcc-=n*30;
-    put(el,read(el)-n*step,-n);
+    const cur=D&&D.el===el?D.pos:read(el);
+    wT=clamp((wEl===el&&wT!=null?wT:Math.round(cur/step)*step)-n*step);wEl=el;
+    if(raf)return;
+    const tick=()=>{
+      const p=D&&D.el===el?D.pos:read(el),d=wT-p;
+      if(Math.abs(d)<.02*step){raf=0;put(el,wT);wT=null;settle(el);return}
+      put(el,p+d*.28);raf=requestAnimationFrame(tick);
+    };
+    raf=requestAnimationFrame(tick);
   },{passive:false});
 }
 spin(document.body,'#gIn,.erow .gi input,.mr .gi input');          // грами: крок 1 г
@@ -799,15 +933,19 @@ function dropPartKeys(id){for(const s of [S.open,S.sel])for(const k of [...s])if
 gest($('#list'),'.sw',{
   tap:toggleOpen,
   hold:id=>{if(partOf(id))return openGrams('part',id);const it=S.items.find(i=>i.id===id);if(!it)return;it.type==='set'?openEd('entry',it):openGrams('edit',id)},
+  // уліво — помаранчевий плюс (зібрати набір), управо — зелений (прийом їжі; не для продуктів усередині набору)
   swipe:(el,dx,ph)=>{
-    const card=el.querySelector('.item'),id=el.dataset.id,b=S.sel.has(id)?-76:0;
-    if(ph==='move'){el.classList.add('drag');const x=Math.max(-120,Math.min(0,b+dx));card.style.transform=`translateX(${x}px)`;el.classList.toggle('peek',x<-20);return}
-    el.classList.remove('drag','peek');card.style.transform='';
-    const on=b+dx<-38;on?S.sel.add(id):S.sel.delete(id);
-    el.classList.toggle('sel',on);el.querySelector('.act').tabIndex=on?0:-1;
+    const card=el.querySelector('.item'),id=el.dataset.id,part=id.includes('~'),b=S.sel.has(id)?-76:S.selR.has(id)?76:0;
+    if(ph==='move'){el.classList.add('drag');const x=Math.max(-120,Math.min(part?0:120,b+dx));card.style.transform=`translateX(${x}px)`;el.classList.toggle('peek',x<-20);el.classList.toggle('peekr',x>20);return}
+    el.classList.remove('drag','peek','peekr');card.style.transform='';
+    const v=b+dx,on=v<-38,onR=!part&&v>38;
+    on?S.sel.add(id):S.sel.delete(id);onR?S.selR.add(id):S.selR.delete(id);
+    el.classList.toggle('sel',on);el.classList.toggle('selr',onR);
+    el.querySelector('.act:not(.actl)').tabIndex=on?0:-1;const l=el.querySelector('.actl');if(l)l.tabIndex=onR?0:-1;
   }
 });
-$('#list').addEventListener('click',e=>{if(e.target.closest('.act'))openEd('create')});
+gest($('#list'),'.mh',{noPress:false,hold:id=>openMg(id)});
+$('#list').addEventListener('click',e=>{const a=e.target.closest('.act');if(!a)return;a.classList.contains('actl')?openMeal():openEd('create')});
 $('#list').addEventListener('keydown',e=>{
   if(!e.target.classList.contains('item'))return;
   const sw=e.target.closest('.sw');
@@ -850,7 +988,7 @@ $('#dayBtn').addEventListener('click',()=>{
   if(tapT){clearTimeout(tapT);tapT=null;slideDay(keyOf(new Date()))}
   else tapT=setTimeout(()=>{tapT=null;openCal()},260);
 });
-function goDay(k){S.day=k;S.open.clear();S.sel.clear();subDay()}
+function goDay(k){S.day=k;S.open.clear();S.sel.clear();S.selR.clear();subDay()}
 function shiftDay(n){const d=dateOf(S.day);d.setDate(d.getDate()+n);goDay(keyOf(d))}
 
 /* ---------- вибір: продукти й набори ---------- */
@@ -1385,7 +1523,7 @@ function startData(){
 }
 function resetState(){
   Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],dayNorm:null,sReady:false,pReady:false,dReady:false});
-  S.open.clear();S.sel.clear();S.day=keyOf(new Date());
+  S.open.clear();S.sel.clear();S.selR.clear();S.day=keyOf(new Date());
   while(stack.length)closeSheet(stack[stack.length-1]);
   $('#ob').hidden=true;note('');render();
 }
