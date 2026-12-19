@@ -20,10 +20,10 @@
 /* VOICE everyday, calm and quick: a wallet for food
    IDEA a pocket ledger: one balance (calories) and transactions (food cards)
    PICTURE the big calorie meter on a dark card, opening into three macro bars
-   COLOUR white ground, near-black ink and card, coral calories, sky blue water, pink / amber / green for P / F / C
+   COLOUR white ground, near-black ink and card, coral calories, sky blue water, white / amber / green for P / F / C
    TYPE Onest 800 for figures + Onest text
    LAYOUT one phone column up to 480px, centred; date bar, meter, list, floating plus */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#f062a6;--w:#2f9dff;--f:#ffb21e;--c:#1fb184;--v:#9b5cff;--bad:#ff3b30}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:light-dark(#8592a8,#ffffff);--w:#2f9dff;--f:#ffb21e;--c:#1fb184;--v:#9b5cff;--bad:#ff3b30}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -53,19 +53,20 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
 .more>div{overflow:hidden}
 .open>.more{grid-template-rows:1fr}
-.wat{display:block;margin:8px -10px -6px;padding:8px 10px 10px;border-radius:16px;cursor:pointer}
+.wat{display:block;margin:10px -10px -8px;padding:8px 10px;border-radius:16px;cursor:pointer}
 .wat:active{background:#ffffff12}
 .wat:focus-visible{outline:3px solid var(--w);outline-offset:-2px}
-.wat .wt{display:flex;align-items:center;gap:8px;font-size:14px;color:#ffffffc8}
-.wat .wt b{color:#fff;margin-left:auto;white-space:nowrap}
-.wat .wt i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--w);color:#fff;flex:none}
-.wat .bar{display:block;margin-top:8px}
+.wat .wt{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#ffffffc8}
+.wat .wt b{color:#fff;white-space:nowrap}
+.wat .bar{display:block;margin-top:6px}
 .wat .bar i,.over .wat .bar i{background:var(--w)}
 .wq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .wq button{height:52px;border-radius:16px;background:color-mix(in srgb,var(--w) 16%,var(--bg));font-weight:700;font-size:16px}
 .wq button:active{background:color-mix(in srgb,var(--w) 34%,var(--bg))}
 .wnr{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.macros{display:grid;gap:14px;padding-top:20px;margin-top:18px;border-top:1px solid #ffffff1f}
+.hero{--p:#fff}
+#hm .left{margin-top:18px;padding-top:16px;border-top:1px solid #ffffff1f}
+.macros{display:grid;gap:14px;padding-top:16px}
 .mrow .t{display:flex;justify-content:space-between;font-size:15px}
 .mrow .t span{color:#ffffffb0;white-space:nowrap}
 .mrow .bar{height:8px;margin-top:6px}
@@ -131,10 +132,14 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .nut b{display:block;font-size:17px;white-space:nowrap}
 .nut span{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:5px}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.dot[style*="var(--p)"]{background:#fff!important;box-shadow:inset 0 0 0 1.5px light-dark(#9aa5b8,#fff)}
 .empty{text-align:center;color:var(--mute);padding:30px 20px;border:2px dashed var(--line);border-radius:20px}
 .hint{text-align:center;font-size:13px;color:var(--mute);margin-top:14px}
 .fab{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:66px;height:66px;border-radius:50%;background:var(--kc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px -6px color-mix(in srgb,var(--kc) 70%,transparent);z-index:5;transition:transform .15s}
 .fab:active{transform:translateX(-50%) scale(.92)}
+.wfab{position:fixed;left:calc(50% - 97px);bottom:max(22px,env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;background:var(--w);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px -6px color-mix(in srgb,var(--w) 70%,transparent);z-index:5;transition:transform .15s;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.wfab:active{transform:scale(.92)}
+.fab[hidden]+.wfab{display:none}
 #toast{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center}
 #veil{position:fixed;inset:0;background:#00000059;transition:opacity .25s}
 #hm{height:0;overflow:hidden}
@@ -268,6 +273,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .lt .ck{width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;transition:background .2s}
 .lt.on .ck{background:var(--cl);box-shadow:none}
 .lt.on .ck::after{content:'';width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.lt.on[style*="var(--p)"] .ck::after{border-color:light-dark(#fff,#121214)}
 .lt b{margin-top:auto;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
 .lt b small{font-size:13px;font-weight:700;color:var(--mute)}
 .lt.over b{color:var(--bad)}
@@ -325,18 +331,18 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
     <div class="lbl"><span>Калорії за день</span><span id="pct"></span></div>
     <div class="big"><span id="eaten">0</span> <small>/ <span id="goal">—</span> ккал</small></div>
     <div class="bar"><i id="kbar" style="width:0"></i></div>
-    <div class="left"><span id="leftL">Залишилось</span><b id="leftV">—</b></div>
-    <span class="wat" id="wat" role="button" tabindex="0" aria-label="Вода"><span class="wt"><span>Вода</span><b id="watV">—</b><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i></span><span class="bar"><i id="wbar" style="width:0"></i></span></span>
-    <div id="hm"><div><div class="macros" id="macros"></div></div></div>
+    <span class="wat" id="wat" role="button" tabindex="0" aria-label="Вода"><span class="wt"><span>Вода</span><b id="watV">—</b></span><span class="bar"><i id="wbar" style="width:0"></i></span></span>
+    <div id="hm"><div><div class="left"><span id="leftL">Залишилось</span><b id="leftV">—</b></div><div class="macros" id="macros"></div></div></div>
     <span class="chev"></span>
   </button>
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму калорій і води. Торкнись синьої шкали, щоб записати випиту воду. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш залишок і БЖУ, утримуй — зміниш норму калорій і води. Синій + — записати випиту воду. Утримуй оранжевий + — побачиш, скільки лишилось з'їсти.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="wfab" id="wfab" aria-label="Додати воду"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="toast" hidden></div>
 <div id="veil" hidden></div>
 
@@ -593,7 +599,7 @@ function renderDay(){
   $('#dayS').textContent=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
 }
 function renderWater(){
-  $('#watV').textContent=`${fmt(S.water)} з ${fmt(S.wn)} мл`;
+  $('#watV').textContent=`${S.water}/${S.wn} мл`;
   $('#wbar').style.width=Math.min(100,S.water/S.wn*100)+'%';
   $('#wat').setAttribute('aria-label',`Вода: ${fmt(S.water)} з ${fmt(S.wn)} мл. Додати`);
   const d=S.wn-S.water;
@@ -1139,7 +1145,7 @@ $('#gDel').addEventListener('click',()=>{
 
 /* ---------- продукт ---------- */
 let P=null;
-// кольорові мітки продуктів (синя лишається синьою, хоч білки тепер рожеві)
+// кольорові мітки продуктів (синя лишається синьою, хоч білки тепер білі)
 const COLS=['var(--kc)','#4c6fff','var(--f)','var(--c)','var(--v)'];
 // кольори висуваються з-під поля пошуку, щойно на нього натиснеш
 $('#q').addEventListener('focus',()=>$('#cf').classList.add('show'));
@@ -1269,6 +1275,7 @@ function setWater(ml){
   if(!S.dReady)return;
   S.water=Math.max(0,Math.min(20000,Math.round(ml)||0));renderWater();saveDaySoon();
 }
+$('#wfab').addEventListener('click',openWater);
 $('#wat').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openWater()}});
 $('#wIn').addEventListener('input',()=>{const v=num($('#wIn').value);setWater(v>0?v:0)});
 $('#wIn').addEventListener('keydown',e=>{if(e.key==='Enter')closeSheet('water')});
