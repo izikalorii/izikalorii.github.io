@@ -20,10 +20,10 @@
 /* VOICE everyday, calm and quick: a wallet for food
    IDEA a pocket ledger: one balance (calories) and transactions (food cards)
    PICTURE the big calorie meter on a dark card, opening into three macro bars
-   COLOUR white ground, near-black ink and card, coral calories, blue / amber / green for P / F / C
+   COLOUR white ground, near-black ink and card, coral calories, sky blue water, pink / amber / green for P / F / C
    TYPE Onest 800 for figures + Onest text
    LAYOUT one phone column up to 480px, centred; date bar, meter, list, floating plus */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#4c6fff;--f:#ffb21e;--c:#1fb184;--v:#9b5cff;--bad:#ff3b30}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e11);--ink:light-dark(#121214,#f2f2f4);--mute:light-dark(#6b6b74,#9a9aa3);--card:light-dark(#f3f3f6,#1b1b20);--line:light-dark(#e4e4e9,#2b2b32);--hero:light-dark(#121214,#1e1e24);--kc:#ff5a36;--p:#f062a6;--w:#2f9dff;--f:#ffb21e;--c:#1fb184;--v:#9b5cff;--bad:#ff3b30}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -53,6 +53,18 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
 .more>div{overflow:hidden}
 .open>.more{grid-template-rows:1fr}
+.wat{display:block;margin:8px -10px -6px;padding:8px 10px 10px;border-radius:16px;cursor:pointer}
+.wat:active{background:#ffffff12}
+.wat:focus-visible{outline:3px solid var(--w);outline-offset:-2px}
+.wat .wt{display:flex;align-items:center;gap:8px;font-size:14px;color:#ffffffc8}
+.wat .wt b{color:#fff;margin-left:auto;white-space:nowrap}
+.wat .wt i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--w);color:#fff;flex:none}
+.wat .bar{display:block;margin-top:8px}
+.wat .bar i,.over .wat .bar i{background:var(--w)}
+.wq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.wq button{height:52px;border-radius:16px;background:color-mix(in srgb,var(--w) 16%,var(--bg));font-weight:700;font-size:16px}
+.wq button:active{background:color-mix(in srgb,var(--w) 34%,var(--bg))}
+.wnr{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .macros{display:grid;gap:14px;padding-top:20px;margin-top:18px;border-top:1px solid #ffffff1f}
 .mrow .t{display:flex;justify-content:space-between;font-size:15px}
 .mrow .t span{color:#ffffffb0;white-space:nowrap}
@@ -193,7 +205,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
 .erow .en b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
 .erow .en span{font-size:13px;color:var(--mute)}
 .erow .gi{display:flex;align-items:center;gap:6px;flex:none}
-#gIn,.erow .gi input,.mr .gi input,#sIn,#oIn{touch-action:none;cursor:ns-resize}
+#gIn,.erow .gi input,.mr .gi input,#sIn,#oIn,#wIn{touch-action:none;cursor:ns-resize}
 .erow .gi input{width:84px;text-align:right;font-weight:700;background:var(--bg);padding:10px 12px}
 .erow .gi span{color:var(--mute)}
 #cal{--cg:#2fb553;--cy:#ffc400;--cr:#ff3b30}
@@ -314,13 +326,14 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
     <div class="big"><span id="eaten">0</span> <small>/ <span id="goal">—</span> ккал</small></div>
     <div class="bar"><i id="kbar" style="width:0"></i></div>
     <div class="left"><span id="leftL">Залишилось</span><b id="leftV">—</b></div>
+    <span class="wat" id="wat" role="button" tabindex="0" aria-label="Вода"><span class="wt"><span>Вода</span><b id="watV">—</b><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i></span><span class="bar"><i id="wbar" style="width:0"></i></span></span>
     <div id="hm"><div><div class="macros" id="macros"></div></div></div>
     <span class="chev"></span>
   </button>
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш БЖУ, утримуй — зміниш норму калорій і води. Торкнись синьої шкали, щоб записати випиту воду. Утримуй + — побачиш, скільки лишилось з'їсти.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -411,6 +424,15 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="btns" style="margin-top:16px"><button class="btn acc" id="usOk">Розформувати</button><button class="btn" data-close="unset" style="background:var(--card);color:var(--ink)">Скасувати</button></div>
 </div>
 
+<div class="sheet" id="water" hidden role="dialog" aria-label="Вода">
+  <div class="grip"></div>
+  <div class="sh"><h3>Випито води</h3><button class="x" data-close="water" aria-label="Закрити">×</button></div>
+  <div class="gin"><input id="wIn" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Випито за день, мл"><span>мл</span></div>
+  <div class="wq" id="wQ"><button data-ml="100" aria-label="Додати 100 мл">+100</button><button data-ml="200" aria-label="Додати 200 мл">+200</button><button data-ml="250" aria-label="Додати 250 мл">+250</button><button data-ml="500" aria-label="Додати 500 мл">+500</button></div>
+  <div class="prev" id="wPrev"></div>
+  <div class="btns" style="margin-top:8px"><button class="btn" data-close="water" style="background:var(--w);color:#fff">Готово</button></div>
+</div>
+
 <div class="sheet" id="set" hidden role="dialog" aria-label="Норма">
   <div class="grip"></div>
   <div class="sh"><h3>Денна норма</h3><button class="x" data-close="set" aria-label="Закрити">×</button></div>
@@ -420,6 +442,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
     <div class="mr"><span class="ml"><i class="dot" style="background:var(--f)"></i>Жири</span><span class="gi"><input id="m_f" inputmode="numeric" autocomplete="off" aria-label="Жири, грамів"><span>г</span></span><span class="pc" id="pc_f"></span></div>
     <div class="mr"><span class="ml"><i class="dot" style="background:var(--c)"></i>Вуглеводи</span><span class="gi"><input id="m_c" inputmode="numeric" autocomplete="off" aria-label="Вуглеводи, грамів"><span>г</span></span><span class="pc" id="pc_c"></span></div>
     <div class="tip">Змінюєш одне — два інші підлаштовуються, щоб усе вміщалося в денну норму калорій.</div>
+    <div class="mr wnr"><span class="ml"><i class="dot" style="background:var(--w)"></i>Вода</span><span class="gi"><input id="sW" inputmode="numeric" autocomplete="off" aria-label="Норма води на день, мл"><span>мл</span></span><span class="pc"></span></div>
     <div class="err" id="sErr"></div>
     <div class="btns" style="margin-top:4px"><button class="btn ghost small" id="sReset">Рекомендований розподіл (25 / 30 / 45%)</button><button class="btn acc" id="sOk">Зберегти</button></div>
     <div class="acct">
@@ -503,7 +526,8 @@ const DEF={p:.25,f:.30,c:.45}; // рекомендований розподіл 
 const MAC=[['p','Білки','var(--p)'],['f','Жири','var(--f)'],['c','Вуглеводи','var(--c)']];
 const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
 
-const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],dayNorm:null,open:new Set(),sel:new Set(),selR:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
+const WDEF=2000; // норма води за замовчуванням, мл
+const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],water:0,wn:WDEF,dayNorm:null,open:new Set(),sel:new Set(),selR:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
 const validSplit=s=>s&&['p','f','c'].every(k=>num(s[k])>=0)&&Math.abs(num(s.p)+num(s.f)+num(s.c)-1)<.02;
 const SB_URL='https://lybywpilznqfhbnsrjpa.supabase.co';
 const SB_KEY='sb_publishable_OTcMmov77jn0I4zX_6J1og_eRCFwIxv';
@@ -534,11 +558,21 @@ async function flush(q){
 }
 function writeErr(e){console.error(e);note('Не вдалося зберегти зміни. Перевір інтернет і спробуй ще раз.')}
 const now=()=>new Date().toISOString();
+/* Вода лежить у записі дня окремим елементом {id:'water',type:'water',w:мл}, а в застосунку — в S.water;
+   норма води — поле w у settings.split. Тож таблиці в базі міняти не потрібно. */
+const isWater=i=>!!i&&i.type==='water';
+const foodOf=a=>a.filter(i=>!isWater(i));
+const waterOf=a=>{const x=a.find(isWater);return x?Math.max(0,Math.round(n0(x.w))):0};
+let dayT=null; // відкладене збереження, поки крутиться число води
+function saveDaySoon(){clearTimeout(dayT);dayT=setTimeout(saveDay,500)}
+function saveDayNow(){if(dayT)saveDay()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDayNow()});
 function saveDay(){
-  const k=S.day,row={user_id:uid,day:k,items:clone(S.items),kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
+  clearTimeout(dayT);dayT=null;
+  const k=S.day,row={user_id:uid,day:k,items:[...clone(S.items),...(S.water>0?[{id:'water',type:'water',w:S.water}]:[])],kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
   save('day:'+k,()=>sb.from('days').upsert(row,{onConflict:'user_id,day'}));
 }
-function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:S.seeded?{...S.split,seeded:1}:S.split,updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
+function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:{...S.split,w:S.wn,...(S.seeded?{seeded:1}:{})},updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
 function saveSet(id,d){const row={user_id:uid,id,name:d.name,parts:d.parts,updated_at:now()};save('set:'+id,()=>sb.from('sets').upsert(row,{onConflict:'user_id,id'}))}
 function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,col:d.col||null,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
 function delRow(table,id){save(table+':'+id,()=>sb.from(table).delete().eq('id',id))}
@@ -558,7 +592,15 @@ function renderDay(){
   $('#dayT').textContent=S.day===today?'Сьогодні':S.day===keyOf(y)?'Вчора':S.day===keyOf(tm)?'Завтра':cap(d.toLocaleDateString('uk-UA',{weekday:'long'}));
   $('#dayS').textContent=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
 }
+function renderWater(){
+  $('#watV').textContent=`${fmt(S.water)} з ${fmt(S.wn)} мл`;
+  $('#wbar').style.width=Math.min(100,S.water/S.wn*100)+'%';
+  $('#wat').setAttribute('aria-label',`Вода: ${fmt(S.water)} з ${fmt(S.wn)} мл. Додати`);
+  const d=S.wn-S.water;
+  $('#wPrev').textContent=d>0?`Залишилось ${fmt(d)} мл з ${fmt(S.wn)} мл`:d<0?`Норму виконано, понад неї ${fmt(-d)} мл`:'Норму виконано';
+}
 function renderHero(){
+  renderWater();
   const t=totals(),goal=S.kcal||0,m=macros(goal);
   $('#eaten').textContent=fmt(t.k);
   $('#goal').textContent=goal?fmt(goal):'—';
@@ -769,8 +811,9 @@ function spin(root,sel,{step=1,min=0,max=5000,px=5}={}){
     put(el,read(el)-n*step,-n);
   },{passive:false});
 }
-spin(document.body,'#gIn,.erow .gi input,.mr .gi input');          // грами: крок 1 г
+spin(document.body,'#gIn,.erow .gi input,.mr .gi input:not(#sW)');          // грами: крок 1 г
 spin(document.body,'#sIn,#oIn',{step:10,max:10000,px:4});          // норма калорій: крок 10 ккал
+spin(document.body,'#wIn,#sW',{step:50,max:10000,px:8});           // вода: крок 50 мл
 
 /* шторки закриваються свайпом униз (за ручку, заголовок або вміст, прокручений до верху) */
 function sheetDrag(sh){
@@ -837,7 +880,7 @@ function gest(box,sel,h){
     if(e.target.closest('input,.act'))return;
     const el=e.target.closest(sel);if(!el)return;
     if(sup){sup=false;e.preventDefault();return}
-    h.tap&&h.tap(el.dataset.id,el);
+    h.tap&&h.tap(el.dataset.id,el,e);
   });
   box.addEventListener('contextmenu',e=>{
     const el=e.target.closest(sel);if(!el||!h.hold)return;
@@ -858,7 +901,11 @@ function setHero(o,dur=.42){
   hm.style.transition=`height ${dur}s ${EASE}`;hm.style.height=to+'px';
 }
 hm.addEventListener('transitionend',e=>{if(e.target===hm&&heroOpen)hm.style.height='auto'});
-gest($('#heroW'),'.hero',{noPress:true,hold:()=>{hero.classList.remove('held');void hero.offsetWidth;hero.classList.add('held');setTimeout(openSettings,120)}});
+let heroDown=null; // де почався дотик: після перетягування чи гортання дня вода не відкривається
+hero.addEventListener('pointerdown',e=>{heroDown={x:e.clientX,y:e.clientY}});
+gest($('#heroW'),'.hero',{noPress:true,tap:(_,el,e)=>{
+  if(e.target.closest('#wat')&&(!heroDown||Math.hypot(e.clientX-heroDown.x,e.clientY-heroDown.y)<10))openWater();
+},hold:()=>{hero.classList.remove('held');void hero.offsetWidth;hero.classList.add('held');setTimeout(openSettings,120)}});
 hero.addEventListener('animationend',()=>hero.classList.remove('held'));
 hero.addEventListener('click',e=>{if(e.detail===0)setHero(!heroOpen)}); // лише з клавіатури
 {
@@ -974,7 +1021,7 @@ $('#dayBtn').addEventListener('click',()=>{
   if(tapT){clearTimeout(tapT);tapT=null;slideDay(keyOf(new Date()))}
   else tapT=setTimeout(()=>{tapT=null;openCal()},260);
 });
-function goDay(k){S.day=k;S.open.clear();S.sel.clear();S.selR.clear();subDay()}
+function goDay(k){saveDayNow();S.day=k;S.open.clear();S.sel.clear();S.selR.clear();subDay()}
 function shiftDay(n){const d=dateOf(S.day);d.setDate(d.getDate()+n);goDay(keyOf(d))}
 
 /* ---------- вибір: продукти й набори ---------- */
@@ -1092,8 +1139,8 @@ $('#gDel').addEventListener('click',()=>{
 
 /* ---------- продукт ---------- */
 let P=null;
-// кольорові мітки продуктів: ті самі кольори, що й у ккал/БЖУ, плюс фіолетовий
-const COLS=['var(--kc)','var(--p)','var(--f)','var(--c)','var(--v)'];
+// кольорові мітки продуктів (синя лишається синьою, хоч білки тепер рожеві)
+const COLS=['var(--kc)','#4c6fff','var(--f)','var(--c)','var(--v)'];
 // кольори висуваються з-під поля пошуку, щойно на нього натиснеш
 $('#q').addEventListener('focus',()=>$('#cf').classList.add('show'));
 $('#q').addEventListener('pointerdown',()=>$('#cf').classList.add('show'));
@@ -1213,11 +1260,25 @@ $('#eDel').addEventListener('click',async()=>{
   closeSheet('ed');render();
 });
 
+/* ---------- вода ---------- */
+function openWater(){
+  if(!S.dReady||!S.kcal)return;
+  $('#wIn').value=S.water||'';renderWater();openSheet('water');
+}
+function setWater(ml){
+  if(!S.dReady)return;
+  S.water=Math.max(0,Math.min(20000,Math.round(ml)||0));renderWater();saveDaySoon();
+}
+$('#wat').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openWater()}});
+$('#wIn').addEventListener('input',()=>{const v=num($('#wIn').value);setWater(v>0?v:0)});
+$('#wIn').addEventListener('keydown',e=>{if(e.key==='Enter')closeSheet('water')});
+$('#wQ').addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(!b)return;vib();setWater(S.water+ +b.dataset.ml);$('#wIn').value=S.water||''});
+
 /* ---------- норма й БЖУ ---------- */
 let T=null;
 function openSettings(){
   T={k:S.kcal||2000,sh:{...S.split}};
-  $('#sIn').value=T.k;fillMac(null);$('#sErr').textContent='';
+  $('#sIn').value=T.k;$('#sW').value=S.wn;fillMac(null);$('#sErr').textContent='';
   $('#acEmail').textContent=S.email?'Акаунт: '+S.email:'';
   const d=$('#acDel');d.dataset.step='';d.textContent='Видалити акаунт';
   openSheet('set');
@@ -1242,7 +1303,9 @@ $('#sReset').addEventListener('click',()=>{T.sh={...DEF};fillMac(null)});
 $('#sOk').addEventListener('click',()=>{
   const v=Math.round(num($('#sIn').value));
   if(!(v>=500&&v<=10000)){$('#sErr').textContent='Норма калорій — число від 500 до 10 000';return}
-  S.kcal=v;S.split={p:+T.sh.p.toFixed(4),f:+T.sh.f.toFixed(4),c:+T.sh.c.toFixed(4)};
+  const w=Math.round(num($('#sW').value));
+  if(!(w>=250&&w<=10000)){$('#sErr').textContent='Норма води — число від 250 до 10 000 мл';return}
+  S.wn=w;S.kcal=v;S.split={p:+T.sh.p.toFixed(4),f:+T.sh.f.toFixed(4),c:+T.sh.c.toFixed(4)};
   saveSettings();closeSheet('set');render();
 });
 function calcHTML(k){const m=macros(k>0?k:0,DEF);return MAC.map(([x,n,col])=>`<div><b>${k>0?fmt(m[x]):'—'}<span> г</span></b><span><i class="dot" style="background:${col}"></i> ${n}</span></div>`).join('')}
@@ -1407,7 +1470,7 @@ $('#xGo').addEventListener('click',async()=>{
     const F=await pdfReady();
     const {data,error}=await sb.from('days').select('day,items,kcal,norm').gte('day',a).lte('day',b).order('day');
     if(error)throw error;
-    const days=(data||[]).map(d=>d.day===S.day?{...d,items:clone(S.items),norm:S.dayNorm||d.norm}:d).filter(d=>Array.isArray(d.items)&&d.items.length);
+    const days=(data||[]).map(d=>({...d,items:Array.isArray(d.items)?foodOf(d.items):[]})).map(d=>d.day===S.day?{...d,items:clone(S.items),norm:S.dayNorm||d.norm}:d).filter(d=>Array.isArray(d.items)&&d.items.length);
     if(S.day>=a&&S.day<=b&&S.items.length&&!days.some(d=>d.day===S.day)){days.push({day:S.day,items:clone(S.items),norm:S.dayNorm});days.sort((x,y)=>x.day<y.day?-1:1)}
     const blob=makePDF(F,days,a,b).output('blob');
     const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=`izikalorii-${a}${a!==b?'_'+b:''}.pdf`;document.body.appendChild(el);el.click();el.remove();
@@ -1455,13 +1518,13 @@ function check(){
 function loadFail(e){console.error(e);clearTimeout(loadTimer);note('Не вдалося завантажити дані. Перевір інтернет і онови сторінку.');S.sReady=S.pReady=S.dReady=true;render()}
 let dayReq=0;
 async function subDay(){
-  S.dReady=false;S.items=[];S.dayNorm=null;render();
+  S.dReady=false;S.items=[];S.water=0;S.dayNorm=null;render();
   if(!uid)return;
   const k=S.day,my=++dayReq;
   const {data,error}=await sb.from('days').select('items,norm').eq('day',k).maybeSingle();
   if(my!==dayReq||k!==S.day)return;
   if(error)return loadFail(error);
-  S.items=data&&Array.isArray(data.items)?clone(data.items):[];S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;
+  const all=data&&Array.isArray(data.items)?clone(data.items):[];S.items=foodOf(all);S.water=waterOf(all);S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;
   S.dReady=true;check();
 }
 async function loadAll(){
@@ -1474,6 +1537,7 @@ async function loadAll(){
   const d=st.data;
   S.kcal=d&&num(d.kcal)>0?num(d.kcal):null;
   S.split=d&&validSplit(d.split)?{p:num(d.split.p),f:num(d.split.f),c:num(d.split.c)}:{...DEF};
+  S.wn=d&&d.split&&num(d.split.w)>0?Math.round(num(d.split.w)):WDEF;
   S.products=sortBy((pr.data||[]).map(p=>({id:p.id,name:p.name,k:num(p.k),p:num(p.p),f:num(p.f),c:num(p.c),col:num(p.col)>=1&&num(p.col)<=5?num(p.col):null})));
   S.sets=sortBy((se.data||[]).map(s=>({id:s.id,name:s.name,parts:Array.isArray(s.parts)?s.parts:[]})));
   S.seeded=!!(d&&d.split&&d.split.seeded);
@@ -1508,7 +1572,8 @@ function startData(){
   loadAll();subDay();
 }
 function resetState(){
-  Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],dayNorm:null,sReady:false,pReady:false,dReady:false});
+  clearTimeout(dayT);dayT=null;
+  Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],water:0,wn:WDEF,dayNorm:null,sReady:false,pReady:false,dReady:false});
   S.open.clear();S.sel.clear();S.selR.clear();S.day=keyOf(new Date());
   while(stack.length)closeSheet(stack[stack.length-1]);
   $('#ob').hidden=true;note('');render();
