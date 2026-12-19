@@ -139,7 +139,17 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .fab:active{transform:translateX(-50%) scale(.92)}
 .wfab{position:fixed;left:calc(50% - 97px);bottom:max(22px,env(safe-area-inset-bottom));width:50px;height:50px;border-radius:50%;background:var(--w);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px -6px color-mix(in srgb,var(--w) 70%,transparent);z-index:5;transition:transform .15s;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .wfab:active{transform:scale(.92)}
-.fab[hidden]+.wfab{display:none}
+.wfab.ok{left:calc(50% + 47px);background:var(--c);box-shadow:0 8px 20px -6px color-mix(in srgb,var(--c) 70%,transparent)}
+.fab[hidden]~.wfab{display:none}
+.fab,.wfab{transition:transform .15s,background .25s}
+/* день закінчено: додавати не можна, галочка обведена */
+body.done #fab,body.done #wfab{box-shadow:none;color:color-mix(in srgb,#fff 80%,transparent)}
+body.done #fab{background:color-mix(in srgb,var(--kc) 35%,var(--bg))}
+body.done #wfab{background:color-mix(in srgb,var(--w) 35%,var(--bg))}
+body.done .wfab.ok{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c)}
+#cnt .dn{color:var(--c);font-weight:700}
+#dRes{transition:none;user-select:auto;-webkit-user-select:auto}
+#dRes .macros{border-top:1px solid #ffffff1f;margin-top:18px}
 #toast{position:fixed;left:50%;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 80px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-size:15px;z-index:60;max-width:calc(100% - 32px);text-align:center}
 #veil{position:fixed;inset:0;background:#00000059;transition:opacity .25s}
 #hm{height:0;overflow:hidden}
@@ -338,11 +348,12 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш залишок і БЖУ, утримуй — зміниш норму калорій і води. Синій + — записати випиту воду. Утримуй оранжевий + — побачиш, скільки лишилось з'їсти.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш залишок і БЖУ, утримуй — зміниш норму калорій і води. Синій + — записати випиту воду. Утримуй оранжевий + — побачиш, скільки лишилось з'їсти. Галочка — підсумок і кінець дня; утримуй її, щоб знову редагувати.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="wfab" id="wfab" aria-label="Додати воду"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="wfab ok" id="dfab" aria-label="Закінчити день"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg></button>
 <div id="toast" hidden></div>
 <div id="veil" hidden></div>
 
@@ -428,6 +439,16 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   <div class="sh"><h3 id="usT">Розформувати набір?</h3><button class="x" data-close="unset" aria-label="Закрити">×</button></div>
   <div class="tip" id="usTip" style="margin-top:0"></div>
   <div class="btns" style="margin-top:16px"><button class="btn acc" id="usOk">Розформувати</button><button class="btn" data-close="unset" style="background:var(--card);color:var(--ink)">Скасувати</button></div>
+</div>
+
+<div class="sheet" id="fin" hidden role="dialog" aria-label="Підсумок дня">
+  <div class="grip"></div>
+  <div class="sh"><h3 id="dT">Підсумок дня</h3><button class="x" data-close="fin" aria-label="Закрити">×</button></div>
+  <div class="scr">
+    <div class="hero" id="dRes"></div>
+    <div class="tip" id="dTip"></div>
+  </div>
+  <div class="btns"><button class="btn" id="dOk" style="background:var(--c);color:#fff">Закінчити день</button></div>
 </div>
 
 <div class="sheet" id="water" hidden role="dialog" aria-label="Вода">
@@ -533,7 +554,7 @@ const MAC=[['p','Білки','var(--p)'],['f','Жири','var(--f)'],['c','Ву�
 const pl=(n,a,b,c)=>{const x=n%10,y=n%100;return x===1&&y!==11?a:x>=2&&x<=4&&(y<12||y>14)?b:c};
 
 const WDEF=2000; // норма води за замовчуванням, мл
-const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],water:0,wn:WDEF,dayNorm:null,open:new Set(),sel:new Set(),selR:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
+const S={kcal:null,split:{...DEF},products:[],sets:[],day:keyOf(new Date()),items:[],water:0,done:false,wn:WDEF,dayNorm:null,open:new Set(),sel:new Set(),selR:new Set(),tab:0,mem:false,memDays:{},sReady:false,pReady:false,dReady:false};const macros=(k,sp=S.split)=>({p:k*sp.p/4,f:k*sp.f/9,c:k*sp.c/4});
 const validSplit=s=>s&&['p','f','c'].every(k=>num(s[k])>=0)&&Math.abs(num(s.p)+num(s.f)+num(s.c)-1)<.02;
 const SB_URL='https://lybywpilznqfhbnsrjpa.supabase.co';
 const SB_KEY='sb_publishable_OTcMmov77jn0I4zX_6J1og_eRCFwIxv';
@@ -567,7 +588,8 @@ const now=()=>new Date().toISOString();
 /* Вода лежить у записі дня окремим елементом {id:'water',type:'water',w:мл}, а в застосунку — в S.water;
    норма води — поле w у settings.split. Тож таблиці в базі міняти не потрібно. */
 const isWater=i=>!!i&&i.type==='water';
-const foodOf=a=>a.filter(i=>!isWater(i));
+const isDone=i=>!!i&&i.type==='done'; // позначка «день закінчено»
+const foodOf=a=>a.filter(i=>!isWater(i)&&!isDone(i));
 const waterOf=a=>{const x=a.find(isWater);return x?Math.max(0,Math.round(n0(x.w))):0};
 let dayT=null; // відкладене збереження, поки крутиться число води
 function saveDaySoon(){clearTimeout(dayT);dayT=setTimeout(saveDay,500)}
@@ -575,7 +597,7 @@ function saveDayNow(){if(dayT)saveDay()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDayNow()});
 function saveDay(){
   clearTimeout(dayT);dayT=null;
-  const k=S.day,row={user_id:uid,day:k,items:[...clone(S.items),...(S.water>0?[{id:'water',type:'water',w:S.water}]:[])],kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
+  const k=S.day,row={user_id:uid,day:k,items:[...clone(S.items),...(S.water>0?[{id:'water',type:'water',w:S.water}]:[]),...(S.done?[{id:'done',type:'done'}]:[])],kcal:Math.round(totals().k),norm:S.dayNorm||S.kcal||null,updated_at:now()};
   save('day:'+k,()=>sb.from('days').upsert(row,{onConflict:'user_id,day'}));
 }
 function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:{...S.split,w:S.wn,...(S.seeded?{seeded:1}:{})},updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
@@ -625,7 +647,7 @@ function renderHero(){
 const PLUS='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 function renderList(){
   const L=$('#list');
-  $('#cnt').textContent=S.items.length?S.items.length+' '+pl(S.items.length,'запис','записи','записів'):'';
+  $('#cnt').innerHTML=[S.items.length?S.items.length+' '+pl(S.items.length,'запис','записи','записів'):'',S.done?'<span class="dn">день закінчено</span>':''].filter(Boolean).join(' · ');
   if(!S.dReady){L.innerHTML='<div class="empty">Завантаження…</div>';return}
   if(!S.items.length){L.innerHTML='<div class="empty">Тут поки порожньо.<br>Натисни +, щоб записати їжу.</div>';return}
   // картка: звичайний запис, набір або продукт усередині набору (id продукту в наборі — «idНабору~номер»)
@@ -736,7 +758,7 @@ function renderPick(){
     :S.sets.map(s=>{const ps=s.parts||[];return `<button class="pitem" data-id="${esc(s.id)}">${esc(s.name)}<small>${ps.length} ${pl(ps.length,'продукт','продукти','продуктів')} · ${fmt(sumOf(ps,partVal).k)} ккал</small></button>`}).join('')
       +'<div class="hint">Утримуй набір, щоб змінити або видалити його.</div>';
 }
-function render(){renderDay();renderHero();renderList();if(!$('#pick').hidden)renderPick();if(!$('#left').hidden){renderTiles();renderLList()}if(!$('#cal').hidden)renderCal()}
+function render(){document.body.classList.toggle('done',S.done);$('#dfab').setAttribute('aria-label',S.done?'День закінчено: підсумок. Утримуй, щоб редагувати':'Закінчити день');renderDay();renderHero();renderList();if(!$('#pick').hidden)renderPick();if(!$('#left').hidden){renderTiles();renderLList()}if(!$('#cal').hidden)renderCal()}
 
 /* ---------- шторки ---------- */
 const stack=[];
@@ -965,15 +987,18 @@ function partOf(key){const j=String(key).lastIndexOf('~');if(j<0)return null;con
 function dropPartKeys(id){for(const s of [S.open,S.sel])for(const k of [...s])if(k.startsWith(id+'~'))s.delete(k)}
 // подвійний тап по набору — запропонувати розформувати його на звичайні записи
 let lastTap={id:null,t:0};
+// закінчений день не редагується: нагадуємо, як відкрити його знову
+function locked(){if(!S.done)return false;toast('День закінчено. Утримуй галочку, щоб редагувати');return true}
 gest($('#list'),'.sw',{
   tap:(id,sw)=>{
     toggleOpen(id,sw);
     const dbl=lastTap.id===id&&Date.now()-lastTap.t<350;lastTap=dbl?{id:null,t:0}:{id,t:Date.now()};
-    if(dbl&&sw.classList.contains('isset'))openUnset(id); // другий тап уже повернув набір у попередній стан
+    if(dbl&&sw.classList.contains('isset')&&!locked())openUnset(id); // другий тап уже повернув набір у попередній стан
   },
-  hold:id=>{if(partOf(id))return openGrams('part',id);const it=S.items.find(i=>i.id===id);if(!it)return;it.type==='set'?openEd('entry',it):openGrams('edit',id)},
+  hold:id=>{if(locked())return;if(partOf(id))return openGrams('part',id);const it=S.items.find(i=>i.id===id);if(!it)return;it.type==='set'?openEd('entry',it):openGrams('edit',id)},
   // уліво — помаранчевий плюс (зібрати набір), управо — зелений (прийом їжі; не для продуктів усередині набору)
   swipe:(el,dx,ph)=>{
+    if(S.done){if(ph==='end'&&Math.abs(dx)>38)locked();return}
     const card=el.querySelector('.item'),id=el.dataset.id,part=id.includes('~'),b=S.sel.has(id)?-76:S.selR.has(id)?76:0;
     if(ph==='move'){el.classList.add('drag');const x=Math.max(-120,Math.min(part?0:120,b+dx));card.style.transform=`translateX(${x}px)`;el.classList.toggle('peek',x<-20);el.classList.toggle('peekr',x>20);return}
     el.classList.remove('drag','peek','peekr');card.style.transform='';
@@ -983,14 +1008,14 @@ gest($('#list'),'.sw',{
     el.querySelector('.act:not(.actl)').tabIndex=on?0:-1;const l=el.querySelector('.actl');if(l)l.tabIndex=onR?0:-1;
   }
 });
-gest($('#list'),'.mh',{noPress:false,hold:id=>openMg(id)});
+gest($('#list'),'.mh',{noPress:false,hold:id=>{if(!locked())openMg(id)}});
 $('#list').addEventListener('click',e=>{const a=e.target.closest('.act');if(!a)return;a.classList.contains('actl')?openMeal():openEd('create')});
 $('#list').addEventListener('keydown',e=>{
   if(!e.target.classList.contains('item'))return;
   const sw=e.target.closest('.sw');
   if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOpen(sw.dataset.id,sw)}
 });
-$('#fab').addEventListener('click',()=>{if(fabSup){fabSup=false;return}$('#q').value='';S.cf=null;$('#cf').classList.remove('show');renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
+$('#fab').addEventListener('click',()=>{if(fabSup){fabSup=false;return}if(locked())return;$('#q').value='';S.cf=null;$('#cf').classList.remove('show');renderPick();openSheet('pick');S.tab=0;tabUI();$('#pager').scrollLeft=0});
 $('#prevDay').addEventListener('click',()=>slideDay(stepKey(-1)));
 $('#nextDay').addEventListener('click',()=>slideDay(stepKey(1)));
 /* дні: свайп по даті або шкалі — сусідній день; один дотик до дати — календар, подвійний — сьогодні */
@@ -1101,7 +1126,7 @@ function renderLList(){
   $('#lList').innerHTML=list.length?list.map(p=>`<button class="litem${PL.some(x=>x.pid===p.id)?' inpl':''}" data-id="${esc(p.id)}" style="--cl:${col}">${esc(p.name)}<span>${kk==='k'?fmt(n0(p.k))+' ккал':f1(n0(p[kk]))+' г'}</span></button>`).join(''):'<div class="empty">Спершу додай продукти через +.</div>';
 }
 function renderLeft(){renderTiles();renderPlan();renderLList()}
-function openLeft(){if(!S.dReady||!S.kcal)return;openSheet('left');$('#lScr').scrollTop=0;renderLeft()}
+function openLeft(){if(!S.dReady||!S.kcal||locked())return;openSheet('left');$('#lScr').scrollTop=0;renderLeft()}
 function suggestG(p){
   // якщо позначена плитка — підказуємо, скільки грамів «добʼє» саме її
   if(LKey&&n0(p[LKey])>0){const e=totals(),a=plTot(),rem=lTargets()[LKey]-e[LKey]-a[LKey];if(rem>0)return Math.max(WSTEP,Math.min(WMAX,Math.round(rem/n0(p[LKey])*100/WSTEP)*WSTEP))}
@@ -1268,7 +1293,7 @@ $('#eDel').addEventListener('click',async()=>{
 
 /* ---------- вода ---------- */
 function openWater(){
-  if(!S.dReady||!S.kcal)return;
+  if(!S.dReady||!S.kcal||locked())return;
   $('#wIn').value=S.water||'';renderWater();openSheet('water');
 }
 function setWater(ml){
@@ -1280,6 +1305,34 @@ $('#wat').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.prev
 $('#wIn').addEventListener('input',()=>{const v=num($('#wIn').value);setWater(v>0?v:0)});
 $('#wIn').addEventListener('keydown',e=>{if(e.key==='Enter')closeSheet('water')});
 $('#wQ').addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(!b)return;vib();setWater(S.water+ +b.dataset.ml);$('#wIn').value=S.water||''});
+
+/* ---------- кінець дня ---------- */
+function openFin(){
+  if(!S.dReady||!S.kcal)return;
+  const t=totals(),g=S.kcal,m=macros(g),over=t.k>g;
+  const row=(n,txt,v,goal,col)=>`<div class="mrow"><div class="t"><b>${n}</b><span>${txt}</span></div><div class="bar"><i style="width:${goal?Math.min(100,v/goal*100):0}%;background:${col}"></i></div></div>`;
+  $('#dT').textContent=S.done?'День закінчено':'Підсумок дня';
+  $('#dRes').classList.toggle('over',over);
+  $('#dRes').innerHTML=`<div class="lbl"><span>${esc($('#dayT').textContent)}, ${esc($('#dayS').textContent)}</span><span>${Math.round(t.k/g*100)}%</span></div>
+    <div class="big">${fmt(t.k)} <small>/ ${fmt(g)} ккал</small></div>
+    <div class="bar"><i style="width:${Math.min(100,t.k/g*100)}%"></i></div>
+    <div class="left"><span>${over?'Понад норму на':'Залишилось'}</span><b>${fmt(Math.abs(g-t.k))} ккал</b></div>
+    <div class="macros">${MAC.map(([k,n,col])=>row(n,`${fmt(t[k])} з ${fmt(m[k])} г`,t[k],m[k],t[k]>m[k]?'var(--bad)':col)).join('')}${row('Вода',`${S.water}/${S.wn} мл`,S.water,S.wn,'var(--w)')}</div>`;
+  $('#dTip').textContent=S.done?'Щоб знову редагувати цей день, утримуй зелену галочку.':'Після цього день не можна буде змінити. Передумаєш — утримуй зелену галочку.';
+  $('#dOk').textContent=S.done?'Готово':'Закінчити день';
+  openSheet('fin');
+}
+$('#dOk').addEventListener('click',()=>{
+  closeSheet('fin');if(S.done||!S.dReady)return;
+  S.done=true;S.sel.clear();S.selR.clear();vib();saveDay();render();toast('День закінчено');
+});
+{ // дотик — підсумок; утримання на закінченому дні — знову редагувати
+  const b=$('#dfab');let tm=null,sup=false;
+  b.addEventListener('pointerdown',e=>{if(e.button>0)return;sup=false;clearTimeout(tm);if(S.done)tm=setTimeout(()=>{if(!S.done||!S.dReady)return;sup=true;S.done=false;vib();saveDay();render();toast('День знову можна редагувати')},480)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',()=>{if(sup){sup=false;return}openFin()});
+}
 
 /* ---------- норма й БЖУ ---------- */
 let T=null;
@@ -1525,13 +1578,13 @@ function check(){
 function loadFail(e){console.error(e);clearTimeout(loadTimer);note('Не вдалося завантажити дані. Перевір інтернет і онови сторінку.');S.sReady=S.pReady=S.dReady=true;render()}
 let dayReq=0;
 async function subDay(){
-  S.dReady=false;S.items=[];S.water=0;S.dayNorm=null;render();
+  S.dReady=false;S.items=[];S.water=0;S.done=false;S.dayNorm=null;render();
   if(!uid)return;
   const k=S.day,my=++dayReq;
   const {data,error}=await sb.from('days').select('items,norm').eq('day',k).maybeSingle();
   if(my!==dayReq||k!==S.day)return;
   if(error)return loadFail(error);
-  const all=data&&Array.isArray(data.items)?clone(data.items):[];S.items=foodOf(all);S.water=waterOf(all);S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;
+  const all=data&&Array.isArray(data.items)?clone(data.items):[];S.items=foodOf(all);S.water=waterOf(all);S.done=all.some(isDone);S.dayNorm=data&&num(data.norm)>0?num(data.norm):null;
   S.dReady=true;check();
 }
 async function loadAll(){
@@ -1580,7 +1633,7 @@ function startData(){
 }
 function resetState(){
   clearTimeout(dayT);dayT=null;
-  Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],water:0,wn:WDEF,dayNorm:null,sReady:false,pReady:false,dReady:false});
+  Object.assign(S,{kcal:null,seeded:false,split:{...DEF},products:[],sets:[],items:[],water:0,done:false,wn:WDEF,dayNorm:null,sReady:false,pReady:false,dReady:false});
   S.open.clear();S.sel.clear();S.selR.clear();S.day=keyOf(new Date());
   while(stack.length)closeSheet(stack[stack.length-1]);
   $('#ob').hidden=true;note('');render();
