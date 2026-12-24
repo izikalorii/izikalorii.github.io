@@ -101,6 +101,8 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .mh b{font-size:15px;color:color-mix(in srgb,var(--mc) 70%,var(--ink))}
 .mh span{font-size:13px;font-weight:600;color:var(--mute)}
 .mh.pressing{opacity:.55}
+.mh:focus-visible{outline:3px solid var(--mc);outline-offset:-3px;border-radius:18px}
+.meal .mnut{padding:8px 0 0}
 .mi{display:grid;gap:8px}
 .mbtns{display:grid;gap:8px}
 .mb{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--mc,var(--mute)) 14%,var(--bg));font-weight:700;font-size:17px;text-align:left;color:var(--ink)}
@@ -358,7 +360,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
   </div>
   <div class="sec"><h2>З'їдено</h2><span id="cnt"></span></div>
   <div class="list" id="list"><div class="empty">Завантаження…</div></div>
-  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Утримуй назву прийому їжі, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш залишок і БЖУ, утримуй — зміниш норму калорій і води, зокрема окремо на кожен день тижня. Синій + — записати випиту воду. Утримуй оранжевий + — побачиш, скільки лишилось з'їсти. Галочка — підсумок і кінець дня; утримуй її, щоб знову редагувати.</div>
+  <div class="hint" id="hint">Натисни картку — побачиш деталі, утримуй — зміниш. Свайпни вліво кілька карток, щоб зібрати з них набір, управо — щоб додати до сніданку, обіду, перекусу чи вечері. Натисни назву прийому їжі — побачиш його КБЖУ, утримуй, щоб пересунути чи розгрупувати. Двічі торкнись набору, щоб розформувати його на окремі продукти. Потягни шкалу калорій униз — побачиш залишок і БЖУ, утримуй — зміниш норму калорій і води, зокрема окремо на кожен день тижня. Синій + — записати випиту воду. Утримуй оранжевий + — побачиш, скільки лишилось з'їсти. Галочка — підсумок і кінець дня; утримуй її, щоб знову редагувати.</div>
 </div>
 
 <button class="fab" id="fab" aria-label="Додати їжу"><svg width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -708,7 +710,7 @@ function renderList(){
   };
   // спершу прийоми їжі (кожен — на своїй кольоровій підкладці), нижче — записи без прийому їжі
   const gs=meals();
-  L.innerHTML=gs.map(g=>`<div class="meal" style="--mc:${MEALS[g.t][1]}"><div class="mh" data-id="${esc(g.id)}" role="button" tabindex="0" aria-label="${esc(mealName(g,gs))}: утримуй, щоб змінити"><b>${esc(mealName(g,gs))}</b><span>${fmt(sumOf(g.items,val).k)} ккал</span></div><div class="mi">${g.items.map(one).join('')}</div></div>`).join('')
+  L.innerHTML=gs.map(g=>`<div class="meal${S.open.has(g.id)?' open':''}" style="--mc:${MEALS[g.t][1]}"><div class="mh" data-id="${esc(g.id)}" role="button" tabindex="0" aria-expanded="${S.open.has(g.id)}" aria-label="${esc(mealName(g,gs))}: натисни — КБЖУ, утримуй — змінити"><b>${esc(mealName(g,gs))}</b><span>${fmt(sumOf(g.items,val).k)} ккал</span></div><div class="mi">${g.items.map(one).join('')}</div><div class="more"><div><div class="nut mnut">${nutHTML(sumOf(g.items,val))}</div></div></div></div>`).join('')
     +S.items.filter(i=>!i.ml||!MEALS[i.mt]).map(one).join('');
 }
 
@@ -1047,9 +1049,12 @@ gest($('#list'),'.sw',{
     el.querySelector('.act:not(.actl)').tabIndex=on?0:-1;const l=el.querySelector('.actl');if(l)l.tabIndex=onR?0:-1;
   }
 });
-gest($('#list'),'.mh',{noPress:false,hold:id=>{if(!locked())openMg(id)}});
+// дотик до назви прийому їжі — КБЖУ за весь прийом
+function toggleMeal(id,mh){const o=!S.open.has(id);o?S.open.add(id):S.open.delete(id);mh.parentElement.classList.toggle('open',o);mh.setAttribute('aria-expanded',o)}
+gest($('#list'),'.mh',{noPress:false,tap:toggleMeal,hold:id=>{if(!locked())openMg(id)}});
 $('#list').addEventListener('click',e=>{const a=e.target.closest('.act');if(!a)return;a.classList.contains('actl')?openMeal():openEd('create')});
 $('#list').addEventListener('keydown',e=>{
+  if(e.target.classList.contains('mh')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleMeal(e.target.dataset.id,e.target);return}
   if(!e.target.classList.contains('item'))return;
   const sw=e.target.closest('.sw');
   if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOpen(sw.dataset.id,sw)}
