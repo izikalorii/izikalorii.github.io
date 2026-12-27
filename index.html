@@ -67,12 +67,13 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px
 .wq button{height:52px;border-radius:16px;background:color-mix(in srgb,var(--w) 16%,var(--bg));font-weight:700;font-size:16px}
 .wq button:active{background:color-mix(in srgb,var(--w) 34%,var(--bg))}
 .wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px;flex:none}
-.wd button{height:58px;border-radius:16px;background:var(--card);font-weight:700;font-size:15px;line-height:1.2;color:var(--mute)}
+.wd button{height:72px;border-radius:16px;background:var(--card);font-weight:700;font-size:15px;line-height:1.2;color:var(--mute)}
 .wd button small{display:block;font-size:11px;font-weight:600;color:var(--mute);opacity:.75}
 .wd button.own{color:var(--ink)}
-.wd button.own small{color:var(--kc);opacity:1}
+.wd button small.ok{color:var(--kc);opacity:1}
+.wd button small.ow{color:var(--w);opacity:1}
 .wd button.on{background:var(--ink);color:var(--bg)}
-.wd button.on small{color:var(--bg);opacity:.75}
+.wd button.on small:not(.ok,.ow){color:var(--bg);opacity:.75}
 .wnr{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .hero{--p:#fff}
 #hm .left{margin-top:18px;padding-top:16px;border-top:1px solid #ffffff1f}
@@ -503,6 +504,7 @@ label{display:block;font-size:14px;color:var(--mute);margin:0 0 5px 2px}
     <div class="mr"><span class="ml"><i class="dot" style="background:var(--p)"></i>Білки</span><span class="gi"><input id="d_p" inputmode="numeric" autocomplete="off" aria-label="Білки, грамів"><span>г</span></span><span class="pc" id="dc_p"></span></div>
     <div class="mr"><span class="ml"><i class="dot" style="background:var(--f)"></i>Жири</span><span class="gi"><input id="d_f" inputmode="numeric" autocomplete="off" aria-label="Жири, грамів"><span>г</span></span><span class="pc" id="dc_f"></span></div>
     <div class="mr"><span class="ml"><i class="dot" style="background:var(--c)"></i>Вуглеводи</span><span class="gi"><input id="d_c" inputmode="numeric" autocomplete="off" aria-label="Вуглеводи, грамів"><span>г</span></span><span class="pc" id="dc_c"></span></div>
+    <div class="mr wnr"><span class="ml"><i class="dot" style="background:var(--w)"></i>Вода</span><span class="gi"><input id="dW" inputmode="numeric" autocomplete="off" aria-label="Норма води на цей день, мл"><span>мл</span></span><span class="pc"></span></div>
     <div class="tip" id="dInfo"></div>
     <div class="err" id="dErr"></div>
   </div>
@@ -587,16 +589,25 @@ const validSplit=s=>s&&['p','f','c'].every(k=>num(s[k])>=0)&&Math.abs(num(s.p)+n
 const SB_URL='https://lybywpilznqfhbnsrjpa.supabase.co';
 const SB_KEY='sb_publishable_OTcMmov77jn0I4zX_6J1og_eRCFwIxv';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-/* Норма по днях тижня: S.week[0..6] (Пн..Нд) = {k, sh}; дні без власної норми беруть звичайну (S.kcal і S.split).
+/* Норма по днях тижня: S.week[0..6] (Пн..Нд) = {k, sh, w}; k і sh (калорії, БЖУ) та w (вода) незалежні:
+   чого немає — береться зі звичайної норми (S.kcal, S.split, S.wn).
    Зберігається в settings.split.d, тож таблиці в базі міняти не потрібно. */
 const WD=[['Пн','понеділок'],['Вт','вівторок'],['Ср','середу'],['Чт','четвер'],['Пт','п\'ятницю'],['Сб','суботу'],['Нд','неділю']];
 const wdOf=k=>(dateOf(k).getDay()+6)%7;
-function normOf(k){const o=S.kcal&&S.week[wdOf(k)];return o||{k:S.kcal||0,sh:S.split}}
+function normOf(k){const o=S.kcal&&S.week[wdOf(k)];return o&&o.k?o:{k:S.kcal||0,sh:S.split}}
+const waterGoal=k=>(S.week[wdOf(k)]||{}).w||S.wn;
+const okW=w=>w>=250&&w<=10000;
 // норма для запису дня: минулі дні пам'ятають свою, сьогодні й далі — завжди поточна
 const dayGoal=(k,stored)=>k<keyOf(new Date())&&stored?stored:normOf(k).k;
 function readWeek(d){
   const w={};if(!d||typeof d!=='object')return w;
-  for(let i=0;i<7;i++){const x=d[i],k=x?Math.round(num(x.k)):0;if(k>=500&&k<=10000&&validSplit(x))w[i]={k,sh:{p:num(x.p),f:num(x.f),c:num(x.c)}}}
+  for(let i=0;i<7;i++){
+    const x=d[i];if(!x)continue;
+    const k=Math.round(num(x.k)),wt=Math.round(num(x.w)),o={};
+    if(k>=500&&k<=10000&&validSplit(x)){o.k=k;o.sh={p:num(x.p),f:num(x.f),c:num(x.c)}}
+    if(okW(wt))o.w=wt;
+    if(o.k||o.w)w[i]=o;
+  }
   return w;
 }
 const shOut=sh=>({p:+sh.p.toFixed(4),f:+sh.f.toFixed(4),c:+sh.c.toFixed(4)});
@@ -641,7 +652,7 @@ function saveDay(){
   const k=S.day,row={user_id:uid,day:k,items:[...clone(S.items),...(S.water>0?[{id:'water',type:'water',w:S.water}]:[]),...(S.done?[{id:'done',type:'done'}]:[])],kcal:Math.round(totals().k),norm:dayGoal(k,S.dayNorm)||null,updated_at:now()};
   save('day:'+k,()=>sb.from('days').upsert(row,{onConflict:'user_id,day'}));
 }
-function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:{...S.split,w:S.wn,...(Object.keys(S.week).length?{d:Object.fromEntries(Object.entries(S.week).map(([i,x])=>[i,{k:x.k,...shOut(x.sh)}]))}:{}),...(S.seeded?{seeded:1}:{})},updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
+function saveSettings(){const row={user_id:uid,kcal:Math.round(S.kcal),split:{...S.split,w:S.wn,...(Object.keys(S.week).length?{d:Object.fromEntries(Object.entries(S.week).map(([i,x])=>[i,{...(x.k?{k:x.k,...shOut(x.sh)}:{}),...(x.w?{w:x.w}:{})}]))}:{}),...(S.seeded?{seeded:1}:{})},updated_at:now()};save('settings',()=>sb.from('settings').upsert(row,{onConflict:'user_id'}))}
 function saveSet(id,d){const row={user_id:uid,id,name:d.name,parts:d.parts,updated_at:now()};save('set:'+id,()=>sb.from('sets').upsert(row,{onConflict:'user_id,id'}))}
 function saveProd(id,d){const row={user_id:uid,id,name:d.name,k:d.k,p:d.p,f:d.f,c:d.c,col:d.col||null,updated_at:now()};save('prod:'+id,()=>sb.from('products').upsert(row,{onConflict:'user_id,id'}))}
 function delRow(table,id){save(table+':'+id,()=>sb.from(table).delete().eq('id',id))}
@@ -662,11 +673,12 @@ function renderDay(){
   $('#dayS').textContent=d.toLocaleDateString('uk-UA',{day:'numeric',month:'long'})+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
 }
 function renderWater(){
-  $('#watV').textContent=fmt(S.water);$('#watG').textContent=fmt(S.wn);$('#watP').textContent=Math.round(S.water/S.wn*100)+'%';
-  $('#wbar').style.width=Math.min(100,S.water/S.wn*100)+'%';
-  $('#wat').setAttribute('aria-label',`Вода: ${fmt(S.water)} з ${fmt(S.wn)} мл. Додати`);
-  const d=S.wn-S.water;
-  $('#wPrev').textContent=d>0?`Залишилось ${fmt(d)} мл з ${fmt(S.wn)} мл`:d<0?`Норму виконано, понад неї ${fmt(-d)} мл`:'Норму виконано';
+  const wn=waterGoal(S.day);
+  $('#watV').textContent=fmt(S.water);$('#watG').textContent=fmt(wn);$('#watP').textContent=Math.round(S.water/wn*100)+'%';
+  $('#wbar').style.width=Math.min(100,S.water/wn*100)+'%';
+  $('#wat').setAttribute('aria-label',`Вода: ${fmt(S.water)} з ${fmt(wn)} мл. Додати`);
+  const d=wn-S.water;
+  $('#wPrev').textContent=d>0?`Залишилось ${fmt(d)} мл з ${fmt(wn)} мл`:d<0?`Норму виконано, понад неї ${fmt(-d)} мл`:'Норму виконано';
 }
 function renderHero(){
   renderWater();
@@ -880,9 +892,9 @@ function spin(root,sel,{step=1,min=0,max=5000,px=5}={}){
     put(el,read(el)-n*step,-n);
   },{passive:false});
 }
-spin(document.body,'#gIn,.erow .gi input,.mr .gi input:not(#sW)');          // грами: крок 1 г
+spin(document.body,'#gIn,.erow .gi input,.mr .gi input:not(#sW,#dW)');          // грами: крок 1 г
 spin(document.body,'#sIn,#oIn,#dK',{step:10,max:10000,px:4});          // норма калорій: крок 10 ккал
-spin(document.body,'#wIn,#sW',{step:50,max:10000,px:8});           // вода: крок 50 мл
+spin(document.body,'#wIn,#sW,#dW',{step:50,max:10000,px:8});           // вода: крок 50 мл
 
 /* шторки закриваються свайпом униз (за ручку, заголовок або вміст, прокручений до верху) */
 function sheetDrag(sh){
@@ -1361,7 +1373,7 @@ function openFin(){
     <div class="big">${fmt(t.k)} <small>/ ${fmt(g)} ккал</small></div>
     <div class="bar"><i style="width:${Math.min(100,t.k/g*100)}%"></i></div>
     <div class="left"><span>${over?'Понад норму на':'Залишилось'}</span><b>${fmt(Math.abs(g-t.k))} ккал</b></div>
-    <div class="macros">${MAC.map(([k,n,col])=>row(n,`${fmt(t[k])} з ${fmt(m[k])} г`,t[k],m[k],t[k]>m[k]?'var(--bad)':col)).join('')}${row('Вода',`${S.water}/${S.wn} мл`,S.water,S.wn,'var(--w)')}</div>`;
+    <div class="macros">${MAC.map(([k,n,col])=>row(n,`${fmt(t[k])} з ${fmt(m[k])} г`,t[k],m[k],t[k]>m[k]?'var(--bad)':col)).join('')}${row('Вода',`${S.water}/${waterGoal(S.day)} мл`,S.water,waterGoal(S.day),'var(--w)')}</div>`;
   $('#dTip').textContent=S.done?'Щоб знову редагувати цей день, утримуй зелену галочку.':'Після цього день не можна буде змінити. Передумаєш — утримуй зелену галочку.';
   $('#dOk').textContent=S.done?'Готово':'Закінчити день';
   openSheet('fin');
@@ -1397,7 +1409,7 @@ function rebal(N,k,g){
 function normChanged(){saveSettings();if(S.dReady&&!S.done&&S.day>=keyOf(new Date())&&(S.items.length||S.water))saveDay();render()}
 function weekHints(){
   const o=S.week[wdOf(S.day)],own=Object.keys(S.week).map(i=>WD[i][0]);
-  $('#sDay').hidden=!o;if(o)$('#sDay').textContent=`На ${WD[wdOf(S.day)][1]} діє своя норма: ${fmt(o.k)} ккал. Тут — звичайна, для решти днів.`;
+  $('#sDay').hidden=!o;if(o)$('#sDay').textContent=`На ${WD[wdOf(S.day)][1]} діє своя норма: ${[o.k?fmt(o.k)+' ккал':'',o.w?fmt(o.w)+' мл води':''].filter(Boolean).join(', ')}. Тут — звичайна, для решти днів.`;
   $('#sWeek').textContent=own.length?'Норма по днях: '+(own.length===7?'усі дні':own.join(', ')):'Розподілити норму по днях';
 }
 function fillMac(skip){
@@ -1424,20 +1436,23 @@ $('#sOk').addEventListener('click',()=>{
 });
 
 /* ---------- норма по днях тижня ---------- */
-let W=null; // чернетка: {i: обраний день, d: {0..6: {k, sh}}, base: звичайна норма}
-const wCur=()=>W.d[W.i]||W.base;
-function wOwn(){if(!W.d[W.i])W.d[W.i]={k:W.base.k,sh:{...W.base.sh}};return W.d[W.i]} // перша зміна робить норму дня власною
+let W=null; // чернетка: {i: обраний день, d: {0..6: {k, sh, w}}, base: звичайна норма}
+const wCur=()=>({...W.base,...W.d[W.i]});
+const wEnt=()=>W.d[W.i]||(W.d[W.i]={});
+function wOwn(){const e=wEnt();if(!e.sh){e.k=W.base.k;e.sh={...W.base.sh}}return e} // перша зміна робить норму дня власною
+const litr=w=>w?String(+(w/1000).toFixed(2)).replace('.',',')+' л':'—';
 function wFill(skip){
   const n=wCur(),m=macros(n.k||0,n.sh),own=!!W.d[W.i];
   if(skip!=='k')$('#dK').value=n.k||'';
+  if(skip!=='w')$('#dW').value=n.w||'';
   for(const [k] of MAC){if(k!==skip)$('#d_'+k).value=n.k>0?Math.round(m[k]):'';$('#dc_'+k).textContent=Math.round(n.sh[k]*100)+'%'}
-  $('#wDays').innerHTML=WD.map(([s,full],i)=>{const o=W.d[i];return `<button data-i="${i}" class="${i===W.i?'on ':''}${o?'own':''}" aria-pressed="${i===W.i}" aria-label="Норма на ${full}">${s}<small>${(o||W.base).k||'—'}</small></button>`}).join('');
+  $('#wDays').innerHTML=WD.map(([s,full],i)=>{const o=W.d[i];return `<button data-i="${i}" class="${i===W.i?'on ':''}${o?'own':''}" aria-pressed="${i===W.i}" aria-label="Норма на ${full}">${s}<small${o&&o.sh?' class="ok"':''}>${(o&&o.sh?o:W.base).k||'—'}</small><small${o&&'w' in o?' class="ow"':''}>${litr(o&&'w' in o?o.w:W.base.w)}</small></button>`}).join('');
   $('#dInfo').textContent=own?`Своя норма на ${WD[W.i][1]}, повторюється щотижня.`:`На ${WD[W.i][1]} діє звичайна норма. Зміни числа — і цей день матиме свою.`;
   $('#dBase').disabled=!own;
 }
 $('#sWeek').addEventListener('click',()=>{
-  const ok=T.k>=500&&T.k<=10000;
-  W={i:wdOf(S.day),d:clone(S.week),base:{k:ok?Math.round(T.k):S.kcal,sh:{...T.sh}}};
+  const ok=T.k>=500&&T.k<=10000,sw=Math.round(num($('#sW').value));
+  W={i:wdOf(S.day),d:clone(S.week),base:{k:ok?Math.round(T.k):S.kcal,sh:{...T.sh},w:okW(sw)?sw:S.wn}};
   $('#dErr').textContent='';wFill(null);openSheet('week');
 });
 $('#wDays').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;W.i=+b.dataset.i;$('#dErr').textContent='';wFill(null)});
@@ -1447,10 +1462,13 @@ for(const [k] of MAC){
   inp.addEventListener('input',()=>{const g=num(inp.value);if(!(g>=0)||!(wCur().k>0))return;rebal(wOwn(),k,g);wFill(k)});
   inp.addEventListener('blur',()=>W&&wFill(null));
 }
+$('#dW').addEventListener('input',()=>{const v=num($('#dW').value);wEnt().w=v>0?Math.round(v):0;wFill('w')});
 $('#dBase').addEventListener('click',()=>{delete W.d[W.i];$('#dErr').textContent='';wFill(null)});
 $('#dSave').addEventListener('click',()=>{
-  const bad=Object.keys(W.d).find(i=>!(W.d[i].k>=500&&W.d[i].k<=10000));
-  if(bad!=null){W.i=+bad;wFill(null);$('#dErr').textContent='Норма калорій — число від 500 до 10 000';return}
+  for(const i of Object.keys(W.d)){
+    const x=W.d[i],badK=x.sh&&!(x.k>=500&&x.k<=10000),badW='w' in x&&!okW(x.w);
+    if(badK||badW){W.i=+i;wFill(null);$('#dErr').textContent=badK?'Норма калорій — число від 500 до 10 000':'Норма води — число від 250 до 10 000 мл';return}
+  }
   S.week=W.d;closeSheet('week');normChanged();weekHints();toast('Норму по днях збережено');
 });
 function calcHTML(k){const m=macros(k>0?k:0,DEF);return MAC.map(([x,n,col])=>`<div><b>${k>0?fmt(m[x]):'—'}<span> г</span></b><span><i class="dot" style="background:${col}"></i> ${n}</span></div>`).join('')}
